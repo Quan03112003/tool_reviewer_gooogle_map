@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: a25-reviews-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: a25_reviews
+      POSTGRES_USER: a25_admin
+      POSTGRES_PASSWORD: a25_dev_password
+    ports:
+      # Port 5433 trên máy host để tránh trùng nếu máy đã cài sẵn PostgreSQL trên cổng 5432
+      - "5433:5432"
+    volumes:
+      - a25_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U a25_admin -d a25_reviews"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  a25_pgdata:

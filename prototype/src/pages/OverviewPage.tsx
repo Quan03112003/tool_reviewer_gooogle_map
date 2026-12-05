@@ -1,0 +1,619 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Database,
+  Play,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { apiFetch, formatDateVn } from '../api';
+import { notify } from '../components/ToastContainer';
+import type {
+  GooglePolicyConfig,
+  HubDeliveryLog,
+  OperationalAlert,
+  RoleCode,
+  SchedulerConfig,
+  SyncJob,
+} from '../../server/types';
+
+interface OverviewResponse {
+  database: {
+    engine: string;
+    connected: boolean;
+    databaseName: string | null;
+    hostPreview: string | null;
+    lastPersistedAt: string | null;
+    lastError: string | null;
+    tableCounts?: Record<string, number>;
+  };
+  googleConfig: {
+    mode: 'REAL';
+    connectedAccountCount: number;
+    connectedEmails: string[];
+  };
+  hubConfig: {
+    enabled: boolean;
+    webhookUrl: string;
+    autoPushOnSync: boolean;
+  };
+  policy: GooglePolicyConfig;
+  scheduler: SchedulerConfig;
+  metrics: {
+    totalHotels: number;
+    mappedHubHotels: number;
+    totalConnections: number;
+    totalLocations: number;
+    activeLocations: number;
+    authErrorLocations: number;
+    totalRawPayloads: number;
+    totalReviews: number;
+    totalAiAnalyses: number;
+    totalSyncJobs: number;
+    totalHubDeliveries: number;
+    failedDeliveries: number;
+    totalMetricSnapshots: number;
+    openAlertsCount: number;
+  };
+  recentSyncJobs: SyncJob[];
+  recentDeliveries: HubDeliveryLog[];
+  recentAlerts: OperationalAlert[];
+}
+
+interface Props {
+  userRoles: RoleCode[];
+  onNavigate: (tab: string) => void;
+}
+
+export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate }) => {
+  const [data, setData] = useState<OverviewResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+
+  const isAdmin = userRoles.includes('SYSTEM_ADMIN');
+  const canOperate = isAdmin || userRoles.includes('CONNECTOR_OPERATOR');
+
+  const loadOverview = async (silent = false) => {
+    setLoading(true);
+    try {
+      const res = await apiFetch<OverviewResponse>('/api/overview');
+      setData(res);
+      if (!silent) {
+        notify.info('Đã cập nhật số liệu mới nhất', `Hiện có ${res.metrics.totalHotels} chi nhánh và ${res.metrics.totalReviews} đánh giá.`);
+      }
+    } catch (err) {
+      notify.error('Không tải được dữ liệu tổng quan', (err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOverview(true);
+  }, []);
+
+  const handleRunBatchSync = async () => {
+    setBusyAction('batch');
+    try {
+      const res = await apiFetch<{
+        totalLocations: number;
+        batchApiCalls: number;
+        insertedCount: number;
+        updatedCount: number;
+        errorCount: number;
+      }>('/api/sync/batch', { method: 'POST', body: JSON.stringify({}) });
+      notify.success(
+        'Chạy batchGetReviews hoàn tất',
+        `${res.totalLocations} địa điểm (${res.batchApiCalls} lô) — Thêm mới: ${res.insertedCount}, Cập nhật: ${res.updatedCount}, Lỗi: ${res.errorCount}.`
+      );
+      await loadOverview(true);
+    } catch (err) {
+      notify.error('Chạy batchGetReviews thất bại', (err as Error).message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunSchedulerNow = async () => {
+    setBusyAction('cron');
+    try {
+      const res = await apiFetch<{
+        run: {
+          summary: string;
+          status: string;
+        };
+      }>('/api/scheduler/run-now', { method: 'POST' });
+      notify.success('Đã chạy 1 chu kỳ Cron đầy đủ', res.run.summary || `Trạng thái: ${res.run.status}`);
+      await loadOverview(true);
+    } catch (err) {
+      notify.error('Chạy chu kỳ Cron thất bại', (err as Error).message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunPurge = async () => {
+    setBusyAction('purge');
+    try {
+      const res = await apiFetch<{
+        purgedReviews: number;
+        purgedRawPayloads: number;
+        skippedLongTerm: boolean;
+      }>('/api/policy/run-purge', { method: 'POST' });
+      notify.success(
+        'Đã chạy dọn dẹp TTL tự động',
+        res.skippedLongTerm
+          ? 'Đang bật chế độ lưu trữ dài hạn nên không có dữ liệu bị xóa theo TTL.'
+          : `Xóa ${res.purgedReviews} đánh giá hết hạn và ${res.purgedRawPayloads} raw JSON payload.`
+      );
+      await loadOverview(true);
+    } catch (err) {
+      notify.error('Dọn dẹp TTL thất bại', (err as Error).message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleAckAlert = async (alertId: string) => {
+    setBusyAction(`ack-${alertId}`);
+    try {
+      await apiFetch(`/api/alerts/${encodeURIComponent(alertId)}/ack`, { method: 'POST' });
+      notify.success('Đã xác nhận xử lý cảnh báo', `Mã cảnh báo: ${alertId}`);
+      await loadOverview(true);
+    } catch (err) {
+      notify.error('Xác nhận cảnh báo thất bại', (err as Error).message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  if (loading && !data) {
+    return <div className="p-6 text-sm text-slate-500">Đang tải trạng thái A25 GBP Connector...</div>;
+  }
+  if (!data) return null;
+
+  const { database, metrics, policy, scheduler, googleConfig, hubConfig } = data;
+
+  return (
+    <div className="space-y-5">
+      {/* Header + Quick Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Trang chủ & Thao tác nhanh</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Theo dõi tình trạng lấy đánh giá từ Google Maps và gửi tự động sang A25 Hotel Hub (dễ dùng cho mọi phòng ban)
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => loadOverview(false)}
+            className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Cập nhật số liệu
+          </button>
+          {canOperate && (
+            <>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleRunBatchSync}
+                className="px-3.5 py-2 rounded-lg bg-[#8b1e24] text-white text-xs font-semibold hover:bg-[#6c1419] disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm"
+              >
+                <Play className="w-3.5 h-3.5" />
+                {busyAction === 'batch' ? 'Đang lấy đánh giá...' : 'Lấy đánh giá Google mới nhất'}
+              </button>
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={handleRunSchedulerNow}
+                    className="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {busyAction === 'cron' ? 'Đang chạy...' : 'Chạy đồng bộ trọn gói'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={handleRunPurge}
+                    className="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {busyAction === 'purge' ? 'Đang dọn...' : 'Dọn dữ liệu quá hạn'}
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Friendly 3-Step Quick Guide for Non-Technical Staff */}
+      <div className="bg-gradient-to-r from-rose-50 via-white to-amber-50 border border-rose-200 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm font-bold text-[#8b1e24]">
+            Hướng dẫn nhanh 3 bước cho người mới (Không cần hiểu kỹ thuật)
+          </div>
+          <span className="text-[11px] text-slate-600">
+            Nhân sự CSKH xem và trả lời đánh giá trực tiếp trên <strong>hub.a25hotels.vn</strong>
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="bg-white rounded-lg border border-slate-200 p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div className="font-bold text-slate-900">Bước 1: Kiểm tra tài khoản Google</div>
+              <p className="text-[11px] text-slate-600 mt-1">
+                Đảm bảo các Gmail quản lý Google Maps của khách sạn A25 đều đang ở trạng thái <strong>Hoạt động</strong>.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('google')}
+              className="w-fit text-[11px] font-semibold text-[#8b1e24] hover:underline"
+            >
+              Mở mục 2. Tài khoản Google Maps →
+            </button>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div className="font-bold text-slate-900">Bước 2: Kiểm tra danh sách chi nhánh</div>
+              <p className="text-[11px] text-slate-600 mt-1">
+                Bấm <strong>“Lấy DS từ A25 Hub”</strong> khi có cơ sở mới mở, hoặc <strong>“Xuất CSV”</strong> gửi CSKH rà soát 67 cơ sở.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('branches')}
+              className="w-fit text-[11px] font-semibold text-[#8b1e24] hover:underline"
+            >
+              Mở mục 3. Danh sách chi nhánh →
+            </button>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div className="font-bold text-slate-900">Bước 3: Lấy đánh giá & Gửi sang Hub</div>
+              <p className="text-[11px] text-slate-600 mt-1">
+                Bấm nút đỏ <strong>“Lấy đánh giá Google mới nhất”</strong> ở góc trên, sau đó sang mục 4 bấm <strong>“Đẩy sang A25 Hub”</strong> (hoặc bật lịch chạy tự động).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('policy-hub')}
+              className="w-fit text-[11px] font-semibold text-[#8b1e24] hover:underline"
+            >
+              Mở mục 4. Gửi A25 Hub & Đối chiếu →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Live Infrastructure & Policy Gate Status Strip — IT details ONLY visible to SYSTEM_ADMIN */}
+      {isAdmin ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* PostgreSQL Card (Admin Only) */}
+          <div
+            className={`p-4 rounded-xl border ${
+              database.connected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50 border-red-200'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
+                <Database className={`w-4 h-4 ${database.connected ? 'text-emerald-600' : 'text-red-600'}`} />
+                Cơ sở dữ liệu PostgreSQL (Chỉ hiện với Admin)
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  database.connected ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                }`}
+              >
+                {database.connected ? 'ĐANG KẾT NỐI' : 'MẤT KẾT NỐI'}
+              </span>
+            </div>
+            <div className="mt-2 text-xs text-slate-600 space-y-1">
+              <div>
+                Engine: <strong className="font-mono">{database.engine}</strong> ({database.hostPreview || 'localhost'}/
+                {database.databaseName || '—'})
+              </div>
+              <div>
+                Lược đồ chuẩn BA: <strong>17 bảng PostgreSQL</strong> (2 tầng lưu trữ + Snapshot + Cảnh báo + Audit bất biến)
+              </div>
+            </div>
+          </div>
+
+          {/* Google Policy Gate Card (Admin Only) */}
+          <div className="p-4 rounded-xl border bg-amber-50/70 border-amber-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
+                {policy.allowLongTermStorage ? (
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <ShieldAlert className="w-4 h-4 text-amber-700" />
+                )}
+                Cổng Chính sách Google (Policy Gate)
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('policy-hub')}
+                className="text-[11px] font-semibold text-[#8b1e24] hover:underline"
+              >
+                Cấu hình →
+              </button>
+            </div>
+            <div className="mt-2 text-xs text-slate-700 space-y-1">
+              <div className="flex flex-wrap gap-1.5">
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${policy.allowLongTermStorage ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>
+                  Lưu dài hạn: {policy.allowLongTermStorage ? 'BẬT' : `TẮT (TTL ${policy.retentionDays} ngày)`}
+                </span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${policy.allowRawPayloadStorage ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>
+                  Raw JSON: {policy.allowRawPayloadStorage ? 'BẬT' : 'TẮT'}
+                </span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${policy.allowAiProcessing ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>
+                  AI: {policy.allowAiProcessing ? 'BẬT' : 'TẮT'}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Mã văn bản Google duyệt: <span className="font-mono">{policy.googleWrittenApprovalRef || 'Chưa có (chế độ an toàn mặc định)'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2-End Integration Card (Admin Only) */}
+          <div className="p-4 rounded-xl border bg-white border-slate-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
+                <Activity className="w-4 h-4 text-[#8b1e24]" />
+                Trạng thái 2 đầu API & Cron
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                Google API Thật (OAuth 2.0)
+              </span>
+            </div>
+            <div className="mt-2 text-xs text-slate-600 space-y-1">
+              <div>
+                Đầu Google OAuth: <strong>{metrics.totalConnections}</strong> tài khoản ({googleConfig.connectedAccountCount} đang giữ token)
+              </div>
+              <div>
+                Đầu A25 Hub: <strong>{hubConfig.enabled ? 'Đang bật' : 'Đang tắt'}</strong> — Tự đẩy sau sync:{' '}
+                <strong>{hubConfig.autoPushOnSync ? 'Bật' : 'Tắt'}</strong>
+              </div>
+              <div>
+                Lịch Cron: <strong>{scheduler.enabled ? `Mỗi ${scheduler.intervalMinutes} phút` : 'Đang tạm dừng'}</strong> (Lần gần nhất:{' '}
+                {formatDateVn(scheduler.lastRunAt)})
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className={`w-2.5 h-2.5 rounded-full ${database.connected ? 'bg-emerald-500' : 'bg-red-500'}`} />
+            <span className="font-semibold text-slate-800">
+              Trạng thái hệ thống: {database.connected ? 'Đang hoạt động bình thường' : 'Đang bảo trì — vui lòng báo Phòng CNTT'}
+            </span>
+          </div>
+          <div className="text-slate-600">
+            Chế độ lấy tự động:{' '}
+            <strong>{scheduler.enabled ? `Đang bật (mỗi ${scheduler.intervalMinutes} phút)` : 'Đang tắt (chạy thủ công)'}</strong>
+            {' • '}Lần gần nhất: <strong>{formatDateVn(scheduler.lastRunAt)}</strong>
+          </div>
+        </div>
+      )}
+
+      {/* KPI Metrics Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigate('branches')}
+          className="text-left p-4 bg-white rounded-xl border border-slate-200 hover:border-[#8b1e24]/50 transition"
+        >
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span>Số chi nhánh A25 đã gắn Hub</span>
+            <Building2 className="w-4 h-4 text-[#8b1e24]" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            {metrics.totalHotels}{' '}
+            <span className="text-xs font-normal text-slate-500">({metrics.mappedHubHotels} có Hub ID)</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('google')}
+          className="text-left p-4 bg-white rounded-xl border border-slate-200 hover:border-[#8b1e24]/50 transition"
+        >
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span>Hồ sơ Google Maps đang hoạt động</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            {metrics.activeLocations}/{metrics.totalLocations}{' '}
+            {metrics.authErrorLocations > 0 && (
+              <span className="text-xs text-red-600 font-semibold">({metrics.authErrorLocations} lỗi auth)</span>
+            )}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('ops-logs')}
+          className="text-left p-4 bg-white rounded-xl border border-slate-200 hover:border-[#8b1e24]/50 transition"
+        >
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span>Đánh giá đang lưu tạm</span>
+            <Database className="w-4 h-4 text-blue-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            {metrics.totalReviews}{' '}
+            {isAdmin && (
+              <span className="text-xs font-normal text-slate-500">/ {metrics.totalRawPayloads} raw JSON</span>
+            )}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('policy-hub')}
+          className="text-left p-4 bg-white rounded-xl border border-slate-200 hover:border-[#8b1e24]/50 transition"
+        >
+          <div className="flex items-center justify-between text-slate-500 text-xs">
+            <span>Lượt gửi sang A25 Hub</span>
+            {metrics.failedDeliveries > 0 ? (
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+            ) : (
+              <Send className="w-4 h-4 text-emerald-600" />
+            )}
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            {metrics.totalHubDeliveries}{' '}
+            <span className={`text-xs font-semibold ${metrics.failedDeliveries > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+              ({metrics.failedDeliveries} lượt lỗi/một phần)
+            </span>
+          </div>
+        </button>
+      </div>
+
+      {/* Active Operational Alerts Banner */}
+      {data.recentAlerts && data.recentAlerts.filter((a) => a.status === 'OPEN').length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="font-bold text-xs text-red-900 flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 text-red-600" />
+              Cảnh báo vận hành cần PCNTT xử lý ({metrics.openAlertsCount} cảnh báo đang mở)
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('policy-hub')}
+              className="text-[11px] font-semibold text-red-800 hover:underline"
+            >
+              Cấu hình Webhook cảnh báo →
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {data.recentAlerts
+              .filter((a) => a.status === 'OPEN')
+              .slice(0, 4)
+              .map((a) => (
+                <div
+                  key={a.id}
+                  className="bg-white border border-red-100 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-red-900">
+                      [{a.category}] {a.title}
+                    </div>
+                    <div className="text-[11px] text-slate-600 truncate">{a.message}</div>
+                  </div>
+                  {canOperate && (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() => handleAckAlert(a.id)}
+                      className="shrink-0 px-2.5 py-1 rounded bg-red-700 text-white text-[11px] font-semibold hover:bg-red-800"
+                    >
+                      Đã xử lý
+                    </button>
+                  )}
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recent Sync Jobs & Recent Hub Deliveries */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="font-semibold text-sm text-slate-800">Lượt đồng bộ Google gần nhất</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('ops-logs')}
+              className="text-xs text-[#8b1e24] font-semibold hover:underline"
+            >
+              Xem tất cả →
+            </button>
+          </div>
+          <div className="divide-y divide-slate-100 text-xs">
+            {data.recentSyncJobs.length === 0 ? (
+              <div className="p-4 text-slate-400">Chưa có lượt đồng bộ nào.</div>
+            ) : (
+              data.recentSyncJobs.map((job) => (
+                <div key={job.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-800 truncate">
+                      {job.apiMethod} • {job.triggerType}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {formatDateVn(job.startedAt)} — Kéo: {job.fetchedCount} (Mới: {job.insertedCount}, Sửa: {job.updatedCount})
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      job.status === 'SUCCESS'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : job.status === 'PARTIAL_ERROR'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {job.status}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="font-semibold text-sm text-slate-800">Đối soát đẩy A25 Hub gần nhất</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('policy-hub')}
+              className="text-xs text-[#8b1e24] font-semibold hover:underline"
+            >
+              Chi tiết & Retry →
+            </button>
+          </div>
+          <div className="divide-y divide-slate-100 text-xs">
+            {data.recentDeliveries.length === 0 ? (
+              <div className="p-4 text-slate-400">Chưa có lượt đẩy nào sang A25 Hub.</div>
+            ) : (
+              data.recentDeliveries.map((d) => (
+                <div key={d.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-800 truncate">
+                      {d.eventType} {d.retryCount > 0 ? `(Retry #${d.retryCount})` : ''}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {formatDateVn(d.sentAt)} — Gửi: {d.sentCount} | Nhận: {d.acceptedCount ?? 0} | Lỗi: {d.failedCount}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      d.status === 'SUCCESS'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : d.status === 'PARTIAL'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {d.status}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

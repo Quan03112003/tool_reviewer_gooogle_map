@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+:root {
+  --a25-primary: #8b1e24;
+  --a25-primary-dark: #6c1419;
+  --a25-gold: #c89b3c;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
