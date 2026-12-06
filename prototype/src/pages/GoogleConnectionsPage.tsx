@@ -114,10 +114,11 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
         locationsDiscovered: number;
         newHotelsCreated: number;
         mappedToExistingHotels: number;
+        skippedClosedPermanently?: number;
       }>(`/api/google-connections/${encodeURIComponent(conn.id)}/discover`, { method: 'POST' });
       notify.success(
         `Quét địa điểm hoàn tất (${conn.googleAccountEmail})`,
-        `Tìm thấy ${res.accountsFound} Google Account, ${res.locationsDiscovered} địa điểm (Tạo mới: ${res.newHotelsCreated}, Khớp chi nhánh sẵn có: ${res.mappedToExistingHotels}).`
+        `Tìm thấy ${res.accountsFound} nhóm Google, ${res.locationsDiscovered} địa điểm hoạt động (Tự khớp A25 Hub: ${res.mappedToExistingHotels}, Tạo mới: ${res.newHotelsCreated}${res.skippedClosedPermanently ? `, Bỏ qua đóng vĩnh viễn: ${res.skippedClosedPermanently}` : ''}).`
       );
       await loadData(true);
     } catch (err) {

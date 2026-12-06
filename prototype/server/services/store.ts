@@ -98,6 +98,18 @@ function stripBrandPrefix(hotelName: string): string {
   return parts.length >= 2 ? parts.slice(1).join(' - ').trim() : hotelName.trim();
 }
 
+/**
+ * Normalize A25 branch core name for smart GBP <-> A25 Hub matching
+ * e.g., "A25 Premium Hotel - 19 Chả Cá" -> "19 cha ca"
+ *       "A25 Hotel - 109 Trúc Bạch"     -> "109 truc bach"
+ */
+function normalizeBranchCoreKey(input: string): string {
+  const stripped = stripBrandPrefix(input);
+  return normalizeTextKey(stripped)
+    .replace(/^(khach san|hotel)?\s*a25\s*(premium|luxury|hotel|hotels|boutique)?\s*(hotel)?\s*/i, '')
+    .trim();
+}
+
 function buildBranchCodeFromName(name: string): string {
   return (
     normalizeTextKey(name)
@@ -1038,6 +1050,7 @@ export class PrototypeStore {
     locationsDiscovered: number;
     newHotelsCreated: number;
     mappedToExistingHotels: number;
+    skippedClosedPermanently: number;
   }> {
     const conn = this.googleConnections.find((c) => c.id === connectionId);
     if (!conn) throw new Error(`Không tìm thấy kết nối Google "${connectionId}"`);
@@ -1047,42 +1060,96 @@ export class PrototypeStore {
     let locationsDiscovered = 0;
     let newHotelsCreated = 0;
     let mappedToExistingHotels = 0;
+    let skippedClosedPermanently = 0;
 
     if (accounts.length > 0 && !conn.googleAccountId) {
       conn.googleAccountId = accounts[0].accountId;
     }
 
+    const findMatchingHotel = (loc: {
+      title: string;
+      storeCode?: string;
+      address: string;
+    }): Hotel | undefined => {
+      // 1. Exact storeCode match (when Google storeCode matches A25 hotelCode or Hub ID)
+      if (loc.storeCode) {
+        const sc = loc.storeCode.trim().toLowerCase();
+        const byCode = this.hotels.find(
+          (h) =>
+            h.hotelCode.toLowerCase() === sc ||
+            (h.hubHotelId && h.hubHotelId.toLowerCase() === sc)
+        );
+        if (byCode) return byCode;
+      }
+
+      // 2. Normalized full title match ("A25 Hotel - 109 Trúc Bạch")
+      const locFullKey = normalizeTextKey(loc.title);
+      if (locFullKey) {
+        const byFull = this.hotels.find((h) => normalizeTextKey(h.name) === locFullKey);
+        if (byFull) return byFull;
+      }
+
+      // 3. Normalized branch core name match ("19 cha ca" matches "A25 Premium Hotel - 19 Chả Cá" <-> "19-CHA-CA")
+      const locCoreKey = normalizeBranchCoreKey(loc.title);
+      if (locCoreKey && locCoreKey.length >= 3) {
+        const byCore = this.hotels.find(
+          (h) =>
+            normalizeBranchCoreKey(h.name) === locCoreKey ||
+            normalizeTextKey(h.hotelCode) === locCoreKey
+        );
+        if (byCore) return byCore;
+
+        // 4. Unique containment match on branch core name or address (e.g. "109 truc bach" in street address)
+        const candidates = this.hotels.filter((h) => {
+          const hCore = normalizeBranchCoreKey(h.name);
+          const hAddr = normalizeTextKey(h.address);
+          return (
+            (hCore.length >= 4 && (locCoreKey.includes(hCore) || hCore.includes(locCoreKey))) ||
+            (hAddr.length >= 6 && hAddr.includes(locCoreKey))
+          );
+        });
+        if (candidates.length === 1) return candidates[0];
+      }
+
+      return undefined;
+    };
+
     for (const acc of accounts) {
       const locs = await adapter.listLocations(connectionId, acc.accountId);
       for (const loc of locs) {
+        if (loc.openStatus === 'CLOSED_PERMANENTLY') {
+          skippedClosedPermanently++;
+          continue;
+        }
         locationsDiscovered++;
         let existingGloc = this.googleLocations.find((g) => g.locationResourceName === loc.name);
 
         if (!existingGloc) {
-          let hotel = loc.storeCode
-            ? this.hotels.find(
-                (h) =>
-                  h.hotelCode.toLowerCase() === loc.storeCode!.toLowerCase() ||
-                  (h.hubHotelId && h.hubHotelId.toLowerCase() === loc.storeCode!.toLowerCase())
-              )
-            : undefined;
+          let hotel = findMatchingHotel(loc);
 
           if (hotel) {
             mappedToExistingHotels++;
             if (loc.latitude && hotel.latitude === null) hotel.latitude = loc.latitude;
             if (loc.longitude && hotel.longitude === null) hotel.longitude = loc.longitude;
           } else {
-            const newCode = loc.storeCode || `GBP-${loc.locationId.slice(-6).toUpperCase()}`;
+            const newCode =
+              loc.storeCode && !/^\d{12,}$/.test(loc.storeCode)
+                ? loc.storeCode
+                : buildBranchCodeFromName(stripBrandPrefix(loc.title)) || `GBP-${loc.locationId.slice(-6).toUpperCase()}`;
             hotel = {
               id: `hotel-gbp-${loc.locationId}`,
               hotelCode: newCode,
               name: loc.title,
-              region: 'Cơ sở lẻ',
+              region: acc.accountName?.toLowerCase().includes('ho chi minh')
+                ? 'Hồ Chí Minh'
+                : acc.accountName?.toLowerCase().includes('hà nội') || acc.accountName?.toLowerCase().includes('ha noi')
+                  ? 'Hà Nội'
+                  : 'Cơ sở lẻ',
               address: loc.address,
               latitude: loc.latitude ?? null,
               longitude: loc.longitude ?? null,
               hubHotelId: null,
-              status: 'ACTIVE',
+              status: loc.openStatus === 'CLOSED_TEMPORARILY' ? 'MAINTENANCE' : 'ACTIVE',
               createdAt: new Date().toISOString(),
             };
             this.hotels.unshift(hotel);
@@ -1113,6 +1180,13 @@ export class PrototypeStore {
           existingGloc.googleTitle = loc.title;
           existingGloc.googleStoreCode = loc.storeCode ?? existingGloc.googleStoreCode;
           existingGloc.connectionStatus = loc.isVerified ? 'CONNECTED' : 'UNVERIFIED';
+          if (!existingGloc.hotelId) {
+            const matched = findMatchingHotel(loc);
+            if (matched) {
+              existingGloc.hotelId = matched.id;
+              mappedToExistingHotels++;
+            }
+          }
         }
       }
     }
@@ -1133,6 +1207,7 @@ export class PrototypeStore {
         locationsDiscovered,
         mappedToExistingHotels,
         newHotelsCreated,
+        skippedClosedPermanently,
       },
       status: 'SUCCESS',
       errorDetail: null,
@@ -1146,6 +1221,7 @@ export class PrototypeStore {
       locationsDiscovered,
       newHotelsCreated,
       mappedToExistingHotels,
+      skippedClosedPermanently,
     };
   }
 

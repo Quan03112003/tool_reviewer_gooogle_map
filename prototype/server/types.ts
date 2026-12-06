@@ -358,6 +358,7 @@ export interface GbpLocation {
   address: string;
   latitude?: number | null;
   longitude?: number | null;
+  openStatus?: 'OPEN' | 'CLOSED_PERMANENTLY' | 'CLOSED_TEMPORARILY' | string;
   isVerified: boolean;
 }
 

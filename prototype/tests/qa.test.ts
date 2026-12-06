@@ -511,6 +511,44 @@ async function main() {
       assert.equal(br.latitude, 21.0285);
       assert.equal(br.longitude, 105.8542);
 
+      // Verify smart GBP auto-matching with A25's real 20-digit numeric storeCode & skipping CLOSED_PERMANENTLY!
+      const activeConn = store.googleConnections.find((c) => c.status === 'ACTIVE')!;
+      const existingLocs = testAdapter.locationsByConn.get(activeConn.id) ?? [];
+      existingLocs.push(
+        {
+          name: 'accounts/acc-bac/locations/loc-99-kiem-thu',
+          accountId: 'acc-bac',
+          locationId: 'loc-99-kiem-thu',
+          title: 'A25 Premium Hotel - 99 Phố Kiểm Thử',
+          storeCode: '12055026274867602199', // 20-digit real A25 GBP storeCode format
+          address: '99 Phố Kiểm Thử, Hoàn Kiếm, Hà Nội',
+          openStatus: 'OPEN',
+          isVerified: true,
+        },
+        {
+          name: 'accounts/acc-bac/locations/loc-closed-180',
+          accountId: 'acc-bac',
+          locationId: 'loc-closed-180',
+          title: 'A25 Hotel - 180 Nguyễn Trãi',
+          storeCode: '08701066389937684894',
+          address: '180 Nguyễn Trãi, TP.HCM',
+          openStatus: 'CLOSED_PERMANENTLY',
+          isVerified: true,
+        }
+      );
+      testAdapter.locationsByConn.set(activeConn.id, existingLocs);
+      const smartDisc = await apiJson(baseUrl, `/api/google-connections/${activeConn.id}/discover`, {
+        method: 'POST',
+        token: operatorToken,
+      });
+      assert.equal(smartDisc.status, 200);
+      assert.equal(smartDisc.data.mappedToExistingHotels, 1, 'Must auto-match 20-digit storeCode location to HN-TEST99 by normalized name');
+      assert.equal(smartDisc.data.skippedClosedPermanently, 1, 'Must skip CLOSED_PERMANENTLY location');
+      assert.ok(
+        store.googleLocations.some((g) => g.hotelId === br.id && g.googleLocationId === 'loc-99-kiem-thu'),
+        'Google location must link straight into existing A25 Hub branch'
+      );
+
       const pushRes = await apiJson(baseUrl, '/api/hub/push-reviews', { method: 'POST', token: operatorToken, body: {} });
       assert.equal(pushRes.status, 200);
       assert.equal(lastHubAuthHeader, `Bearer ${hubSecret}`);

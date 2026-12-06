@@ -107,7 +107,7 @@ export class RealGbpAdapter implements GbpAdapter {
   async listLocations(connectionId: string, accountId: string): Promise<GbpLocation[]> {
     const results: GbpLocation[] = [];
     let pageToken: string | undefined;
-    const readMask = 'name,title,storeCode,storefrontAddress,metadata,latlng';
+    const readMask = 'name,title,storeCode,storefrontAddress,metadata,latlng,openInfo';
 
     do {
       const url = new URL(`https://mybusinessbusinessinformation.googleapis.com/v1/accounts/${accountId}/locations`);
@@ -123,6 +123,7 @@ export class RealGbpAdapter implements GbpAdapter {
           storefrontAddress?: { addressLines?: string[]; locality?: string; administrativeArea?: string };
           metadata?: { placeId?: string; mapsUri?: string; hasGoogleUpdated?: boolean };
           latlng?: { latitude?: number; longitude?: number };
+          openInfo?: { status?: string };
         }>;
         nextPageToken?: string;
       }>(connectionId, url.toString());
@@ -147,6 +148,7 @@ export class RealGbpAdapter implements GbpAdapter {
           address: addrParts.join(', ') || 'Chưa có địa chỉ trên Google',
           latitude: loc.latlng?.latitude ?? null,
           longitude: loc.latlng?.longitude ?? null,
+          openStatus: loc.openInfo?.status || 'OPEN',
           isVerified: true,
         });
       }
