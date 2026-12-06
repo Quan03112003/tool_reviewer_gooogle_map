@@ -38,6 +38,7 @@ export function App() {
   const [session, setSession] = useState<AuthSessionPayload | null>(null);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [opsInitialSubTab, setOpsInitialSubTab] = useState<'scheduler' | 'sync-raw' | 'audit' | 'users'>('scheduler');
   const [christmasEnabled, setChristmasEnabled] = useState<boolean>(getInitialChristmasEnabled);
 
   // Change password modal
@@ -148,11 +149,11 @@ export function App() {
   }
 
   const navItems: Array<{ id: NavTab; label: string; desc: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: '1. Trang chủ & Thao tác nhanh', desc: 'Tình trạng & hướng dẫn 3 bước', icon: Activity },
+    { id: 'overview', label: '1. Dashboard & Tổng quan', desc: 'Biểu đồ, chỉ số & thao tác nhanh', icon: Activity },
     { id: 'google', label: '2. Tài khoản Google Maps', desc: 'Kết nối Gmail quản lý cơ sở', icon: KeyRound },
     { id: 'branches', label: '3. Danh sách chi nhánh A25', desc: 'Gắn mã Hub & hồ sơ Maps', icon: Building2 },
     { id: 'policy-hub', label: '4. Gửi A25 Hub & Quy định', desc: 'Đẩy dữ liệu & đối chiếu lỗi', icon: ShieldCheck },
-    { id: 'ops-logs', label: '5. Lịch tự động & Tài khoản', desc: 'Hẹn giờ, lịch sử & phân quyền', icon: Terminal },
+    { id: 'ops-logs', label: '5. Lịch tự động & Nhật ký', desc: 'Hẹn giờ, audit log & tài khoản', icon: Terminal },
   ];
 
   return (
@@ -180,7 +181,7 @@ export function App() {
 
         {/* Brand Header */}
         <div className="p-5 border-b border-white/10 flex items-center gap-3 relative z-10">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9e232a] to-[#681217] border border-amber-300/45 shadow flex items-center justify-center font-extrabold text-amber-300 text-sm">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9e232a] to-[#681217] border border-amber-300/45 shadow flex items-center justify-center font-extrabold text-amber-300 text-sm a25-float">
             A25
           </div>
           <div className="min-w-0">
@@ -286,11 +287,19 @@ export function App() {
           </div>
         )}
 
-        <main className="flex-1 p-5 lg:p-7 max-w-[1440px] w-full mx-auto">
+        <main key={activeTab} className="flex-1 p-5 lg:p-7 max-w-[1440px] w-full mx-auto a25-page-enter">
           {activeTab === 'overview' && (
             <OverviewPage
               userRoles={session.user.roles}
-              onNavigate={(tab) => setActiveTab(tab as NavTab)}
+              onNavigate={(tab) => {
+                if (tab === 'ops-logs:audit') {
+                  setOpsInitialSubTab('audit');
+                  setActiveTab('ops-logs');
+                } else {
+                  setOpsInitialSubTab('scheduler');
+                  setActiveTab(tab as NavTab);
+                }
+              }}
               christmasEnabled={christmasEnabled}
             />
           )}
@@ -298,7 +307,11 @@ export function App() {
           {activeTab === 'branches' && <BranchesMappingPage userRoles={session.user.roles} />}
           {activeTab === 'policy-hub' && <PolicyAndHubPage userRoles={session.user.roles} />}
           {activeTab === 'ops-logs' && (
-            <OpsLogsUsersPage userRoles={session.user.roles} roleLabels={session.roleLabels} />
+            <OpsLogsUsersPage
+              userRoles={session.user.roles}
+              roleLabels={session.roleLabels}
+              initialSubTab={opsInitialSubTab}
+            />
           )}
         </main>
       </div>

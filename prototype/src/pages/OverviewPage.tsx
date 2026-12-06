@@ -3,21 +3,37 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   Building2,
   CheckCircle2,
   Clock,
   Database,
+  PieChart as PieChartIcon,
   Play,
   RefreshCw,
   Send,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { apiFetch, formatDateVn } from '../api';
 import { notify } from '../components/ToastContainer';
 import type {
+  AuditLog,
   GooglePolicyConfig,
   HubDeliveryLog,
   OperationalAlert,
@@ -63,6 +79,39 @@ interface OverviewResponse {
     failedDeliveries: number;
     totalMetricSnapshots: number;
     openAlertsCount: number;
+  };
+  dashboard?: {
+    regionBreakdown: Array<{ region: string; total: number; mappedHub: number; mappedGoogle: number }>;
+    mappingSummary: {
+      totalHotels: number;
+      bothMapped: number;
+      hubOnly: number;
+      googleOnly: number;
+      unmapped: number;
+      hubCoveragePct: number;
+      googleCoveragePct: number;
+    };
+    syncBreakdown: {
+      success: number;
+      partial: number;
+      failed: number;
+      totalFetched: number;
+      totalInserted: number;
+      totalUpdated: number;
+    };
+    hubBreakdown: {
+      success: number;
+      partial: number;
+      failed: number;
+      totalSent: number;
+      totalAccepted: number;
+    };
+    auditScope: {
+      scope: 'ALL' | 'AUDITOR_AND_OPERATOR' | 'SELF_ONLY';
+      scopeLabel: string;
+      visibleCount: number;
+      recentLogs: Array<AuditLog & { actorName: string }>;
+    };
   };
   recentSyncJobs: SyncJob[];
   recentDeliveries: HubDeliveryLog[];
@@ -182,21 +231,32 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
   }
   if (!data) return null;
 
-  const { database, metrics, policy, scheduler, googleConfig, hubConfig } = data;
+  const { database, metrics, policy, scheduler, googleConfig, hubConfig, dashboard } = data;
+
+  const mappingPieData = dashboard
+    ? [
+        { name: 'Đủ Hub & Google Maps', value: dashboard.mappingSummary.bothMapped, color: '#15803d' },
+        { name: 'Chỉ gắn A25 Hub', value: dashboard.mappingSummary.hubOnly, color: '#2563eb' },
+        { name: 'Chỉ gắn Google Maps', value: dashboard.mappingSummary.googleOnly, color: '#d4a646' },
+        { name: 'Chưa liên kết', value: dashboard.mappingSummary.unmapped, color: '#cbd5e1' },
+      ].filter((item) => item.value > 0)
+    : [];
+
+  const regionChartData = (dashboard?.regionBreakdown ?? []).slice(0, 7);
 
   return (
     <div className="space-y-5">
       {/* Header + Quick Actions */}
       <div
-        className={`rounded-2xl p-5 border shadow-sm flex flex-wrap items-center justify-between gap-4 transition-colors ${
+        className={`rounded-2xl p-5 border shadow-sm flex flex-wrap items-center justify-between gap-4 transition-colors a25-fade-up ${
           christmasEnabled
-            ? 'bg-gradient-to-r from-white via-[#fffdf7] to-rose-50/60 border-[#d4a646]/35'
+            ? 'bg-gradient-to-r from-white via-[#fffdf7] to-rose-50/60 border-[#d4a646]/35 a25-festive-shimmer'
             : 'bg-white border-slate-200/80'
         }`}
       >
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Trang chủ & Thao tác nhanh</h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Dashboard & Tổng quan vận hành</h1>
             {christmasEnabled && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#8b1e24]/10 text-[#8b1e24] border border-[#d4a646]/40">
                 <Sparkles className="w-3 h-3 text-[#b8861e]" /> Mùa Giáng sinh A25
@@ -441,9 +501,9 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3 text-xs a25-fade-up a25-stagger-2">
           <div className="flex items-center gap-2.5">
-            <span className={`w-2.5 h-2.5 rounded-full ${database.connected ? 'bg-emerald-500' : 'bg-red-500'}`} />
+            <span className={`w-2.5 h-2.5 rounded-full ${database.connected ? 'bg-emerald-500 a25-pulse-live' : 'bg-red-500'}`} />
             <span className="font-semibold text-slate-800">
               Trạng thái hệ thống: {database.connected ? 'Đang hoạt động bình thường' : 'Đang bảo trì — vui lòng báo Phòng CNTT'}
             </span>
@@ -461,11 +521,11 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
         <button
           type="button"
           onClick={() => onNavigate('branches')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#8b1e24]/45 transition-all group"
+          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#8b1e24]/45 transition-all group a25-fade-up a25-stagger-1 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-500 text-xs font-medium">Số chi nhánh A25 đã gắn Hub</span>
-            <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#8b1e24] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#8b1e24] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
               <Building2 className="w-4 h-4" />
             </span>
           </div>
@@ -478,11 +538,11 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
         <button
           type="button"
           onClick={() => onNavigate('google')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-500/45 transition-all group"
+          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-500/45 transition-all group a25-fade-up a25-stagger-2 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-500 text-xs font-medium">Hồ sơ Google Maps đang hoạt động</span>
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
               <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
@@ -497,11 +557,11 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
         <button
           type="button"
           onClick={() => onNavigate('ops-logs')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-blue-500/45 transition-all group"
+          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-blue-500/45 transition-all group a25-fade-up a25-stagger-3 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-500 text-xs font-medium">Đánh giá đang lưu tạm</span>
-            <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
               <Database className="w-4 h-4" />
             </span>
           </div>
@@ -516,12 +576,12 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
         <button
           type="button"
           onClick={() => onNavigate('policy-hub')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#d4a646]/65 transition-all group"
+          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#d4a646]/65 transition-all group a25-fade-up a25-stagger-4 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-500 text-xs font-medium">Lượt gửi sang A25 Hub</span>
             <span
-              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform ${
                 metrics.failedDeliveries > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
               }`}
             >
@@ -540,6 +600,205 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
           </div>
         </button>
       </div>
+
+      {/* Interactive Operations Dashboard Charts (Real-time data from PostgreSQL/Store) */}
+      {dashboard && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 a25-fade-up a25-stagger-4">
+          {/* Chart 1: Mapping Readiness Donut + Progress Bars */}
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
+                <PieChartIcon className="w-4 h-4 text-[#8b1e24]" />
+                Tỷ lệ hoàn thiện liên kết chi nhánh
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">
+                Tổng {dashboard.mappingSummary.totalHotels} cơ sở
+              </span>
+            </div>
+
+            {mappingPieData.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-3">
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={mappingPieData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={44}
+                        outerRadius={68}
+                        paddingAngle={3}
+                        animationDuration={750}
+                      >
+                        {mappingPieData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(val: number) => [`${val} cơ sở`, 'Số lượng']}
+                        contentStyle={{ borderRadius: '12px', fontSize: '11px', borderColor: '#e2e8f0' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-2 text-xs">
+                  {mappingPieData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-slate-700 truncate">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="truncate">{item.name}</span>
+                      </span>
+                      <span className="font-bold text-slate-900 tabular-nums">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="h-40 flex items-center justify-center text-xs text-slate-400">
+                Chưa có dữ liệu chi nhánh để vẽ biểu đồ (hãy kéo danh sách từ A25 Hub ở mục 3).
+              </div>
+            )}
+
+            <div className="space-y-2.5 pt-2 border-t border-slate-100 text-[11px]">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span className="text-slate-600 font-medium">Độ phủ gắn mã A25 Hub</span>
+                  <span className="font-bold text-blue-700 tabular-nums">{dashboard.mappingSummary.hubCoveragePct}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-700"
+                    style={{ width: `${dashboard.mappingSummary.hubCoveragePct}%` }}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span className="text-slate-600 font-medium">Độ phủ liên kết hồ sơ Google Maps</span>
+                  <span className="font-bold text-emerald-700 tabular-nums">{dashboard.mappingSummary.googleCoveragePct}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#123524] transition-all duration-700"
+                    style={{ width: `${dashboard.mappingSummary.googleCoveragePct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Chart 2: Regional Breakdown Bar Chart */}
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
+                <BarChart3 className="w-4 h-4 text-[#123524]" />
+                Phân bổ chi nhánh theo Khu vực (A25 Hub & Google Maps)
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-slate-600">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#8b1e24]" /> Tổng cơ sở
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#15803d]" /> Đã gắn Maps
+                </span>
+              </div>
+            </div>
+
+            {regionChartData.length > 0 ? (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={regionChartData} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="region" tick={{ fontSize: 11, fill: '#475569' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: '12px', fontSize: '11px', borderColor: '#e2e8f0' }}
+                    />
+                    <Bar dataKey="total" name="Tổng chi nhánh" fill="#8b1e24" radius={[6, 6, 0, 0]} animationDuration={700} />
+                    <Bar dataKey="mappedGoogle" name="Đã liên kết Google Maps" fill="#15803d" radius={[6, 6, 0, 0]} animationDuration={850} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-56 flex items-center justify-center text-xs text-slate-400">
+                Chưa có chi nhánh nào. Vào mục 3 bấm “Lấy DS từ A25 Hub” để biểu đồ tự động cập nhật.
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-[11px]">
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 py-2 px-2">
+                <div className="text-slate-500">Sync thành công</div>
+                <div className="font-bold text-emerald-800 text-sm tabular-nums">{dashboard.syncBreakdown.success}</div>
+              </div>
+              <div className="rounded-xl bg-blue-50/70 border border-blue-100 py-2 px-2">
+                <div className="text-slate-500">Hub nhận thành công</div>
+                <div className="font-bold text-blue-800 text-sm tabular-nums">{dashboard.hubBreakdown.totalAccepted}</div>
+              </div>
+              <div className="rounded-xl bg-amber-50/70 border border-amber-100 py-2 px-2">
+                <div className="text-slate-500">Nhật ký trong phạm vi</div>
+                <div className="font-bold text-amber-900 text-sm tabular-nums">{dashboard.auditScope.visibleCount}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Role-Scoped Audit Activity Summary Widget */}
+          <div className="lg:col-span-12 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Shield className="w-4 h-4 text-[#8b1e24]" />
+                <h2 className="font-bold text-sm text-slate-900">Nhật ký thao tác gần nhất theo quyền của bạn</h2>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    dashboard.auditScope.scope === 'ALL'
+                      ? 'bg-rose-100 text-[#8b1e24]'
+                      : dashboard.auditScope.scope === 'AUDITOR_AND_OPERATOR'
+                        ? 'bg-blue-100 text-blue-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {dashboard.auditScope.scopeLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('ops-logs:audit')}
+                className="text-xs text-[#8b1e24] font-semibold hover:underline cursor-pointer"
+              >
+                Xem đầy đủ nhật ký ({dashboard.auditScope.visibleCount}) →
+              </button>
+            </div>
+            <div className="divide-y divide-slate-100 text-xs">
+              {dashboard.auditScope.recentLogs.length === 0 ? (
+                <div className="p-4 text-slate-400">Chưa có nhật ký thao tác nào trong phạm vi quyền của bạn.</div>
+              ) : (
+                dashboard.auditScope.recentLogs.map((log) => (
+                  <div key={log.id} className="px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-rose-50/25 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-[11px] text-slate-400 whitespace-nowrap">{formatDateVn(log.createdAt)}</span>
+                      <span className="font-semibold text-slate-800 truncate">{log.actorName}</span>
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                        {log.action}
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-500 hidden md:inline">
+                        {log.entityType}:{log.entityId}
+                      </span>
+                    </div>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        log.status === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {log.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Active Operational Alerts Banner */}
       {data.recentAlerts && data.recentAlerts.filter((a) => a.status === 'OPEN').length > 0 && (

@@ -79,9 +79,104 @@ body {
   animation: a25-bulb-twinkle 2.8s ease-in-out infinite;
 }
 
+/* Smooth modern dashboard & page motion animations */
+@keyframes a25-fade-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes a25-page-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes a25-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes a25-shimmer-slide {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes a25-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.a25-page-enter {
+  animation: a25-page-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.a25-fade-up {
+  animation: a25-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.a25-stagger-1 { animation-delay: 40ms; }
+.a25-stagger-2 { animation-delay: 90ms; }
+.a25-stagger-3 { animation-delay: 140ms; }
+.a25-stagger-4 { animation-delay: 190ms; }
+.a25-stagger-5 { animation-delay: 240ms; }
+.a25-stagger-6 { animation-delay: 290ms; }
+
+.a25-float {
+  animation: a25-float 3.4s ease-in-out infinite;
+}
+
+.a25-pulse-live {
+  animation: a25-pulse-ring 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.a25-festive-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.a25-festive-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(212, 166, 70, 0.14), transparent);
+  pointer-events: none;
+  animation: a25-shimmer-slide 6.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .a25-snowflake,
-  .a25-bulb {
+  .a25-bulb,
+  .a25-page-enter,
+  .a25-fade-up,
+  .a25-float,
+  .a25-pulse-live,
+  .a25-festive-shimmer::after {
     animation: none !important;
   }
 }

@@ -32,15 +32,19 @@ interface AuditLogView extends AuditLog {
 interface Props {
   userRoles: RoleCode[];
   roleLabels: Record<RoleCode, string>;
+  initialSubTab?: 'scheduler' | 'sync-raw' | 'audit' | 'users';
 }
 
-export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => {
-  const [subTab, setSubTab] = useState<'scheduler' | 'sync-raw' | 'audit' | 'users'>('scheduler');
+export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initialSubTab = 'scheduler' }) => {
+  const [subTab, setSubTab] = useState<'scheduler' | 'sync-raw' | 'audit' | 'users'>(initialSubTab);
   const [scheduler, setScheduler] = useState<SchedulerConfig | null>(null);
   const [syncJobs, setSyncJobs] = useState<SyncJobView[]>([]);
   const [rawPayloads, setRawPayloads] = useState<RawReviewPayload[]>([]);
   const [allowRaw, setAllowRaw] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditLogView[]>([]);
+  const [auditScope, setAuditScope] = useState<'ALL' | 'AUDITOR_AND_OPERATOR' | 'SELF_ONLY'>('SELF_ONLY');
+  const [auditScopeLabel, setAuditScopeLabel] = useState('');
+  const [auditSearch, setAuditSearch] = useState('');
   const [users, setUsers] = useState<User[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -67,7 +71,11 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
         apiFetch<{ scheduler: SchedulerConfig }>('/api/scheduler'),
         apiFetch<{ jobs: SyncJobView[] }>('/api/sync-jobs'),
         apiFetch<{ allowRawPayloadStorage: boolean; payloads: RawReviewPayload[] }>('/api/raw-payloads'),
-        apiFetch<{ logs: AuditLogView[] }>('/api/audit-logs'),
+        apiFetch<{
+          scope?: 'ALL' | 'AUDITOR_AND_OPERATOR' | 'SELF_ONLY';
+          scopeLabel?: string;
+          logs: AuditLogView[];
+        }>('/api/audit-logs'),
       ]);
       setScheduler(sRes.scheduler);
       setSchedEnabled(sRes.scheduler.enabled);
@@ -77,6 +85,8 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
       setRawPayloads(rRes.payloads);
       setAllowRaw(rRes.allowRawPayloadStorage);
       setAuditLogs(aRes.logs);
+      if (aRes.scope) setAuditScope(aRes.scope);
+      if (aRes.scopeLabel) setAuditScopeLabel(aRes.scopeLabel);
 
       if (isAdmin) {
         const uRes = await apiFetch<{ users: User[] }>('/api/admin/users');
@@ -89,6 +99,10 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
       notify.error('Không tải được dữ liệu vận hành', (err as Error).message);
     }
   };
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   useEffect(() => {
     loadAll(true);
@@ -377,18 +391,45 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
         </div>
       )}
 
-      {/* TAB 3: IMMUTABLE TECHNICAL AUDIT LOGS */}
+      {/* TAB 3: IMMUTABLE TECHNICAL AUDIT LOGS (ROLE-SCOPED RBAC) */}
       {subTab === 'audit' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5]">
-            <div className="font-bold text-sm text-slate-900">
-              {isAdmin
-                ? 'Nhật ký kỹ thuật bất biến (audit_logs — trigger PostgreSQL cấm UPDATE/DELETE)'
-                : 'Nhật ký hoạt động hệ thống (Lưu lịch sử thao tác, không thể chỉnh sửa)'}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden a25-fade-up">
+          <div className="px-5 py-4 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-bold text-sm text-slate-900 flex flex-wrap items-center gap-2">
+                <span>
+                  {isAdmin
+                    ? 'Nhật ký kỹ thuật bất biến (audit_logs — trigger PostgreSQL cấm UPDATE/DELETE)'
+                    : 'Nhật ký hoạt động hệ thống (Lưu lịch sử thao tác, không thể chỉnh sửa)'}
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    auditScope === 'ALL'
+                      ? 'bg-rose-100 text-[#8b1e24]'
+                      : auditScope === 'AUDITOR_AND_OPERATOR'
+                        ? 'bg-blue-100 text-blue-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {auditScopeLabel ||
+                    (auditScope === 'ALL'
+                      ? 'Phạm vi: Toàn bộ hệ thống'
+                      : auditScope === 'AUDITOR_AND_OPERATOR'
+                        ? 'Phạm vi: Giám sát & Vận hành Connector'
+                        : 'Phạm vi: Chỉ thao tác của bạn')}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                Phân quyền chuẩn: <strong>Vận hành Connector</strong> chỉ xem nhật ký của mình •{' '}
+                <strong>Giám sát/Kiểm toán</strong> xem của Giám sát & Vận hành • <strong>Admin</strong> xem toàn bộ hệ thống.
+              </div>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              Ghi nhận đầy đủ thời gian, người thực hiện, hành động và kết quả để phục vụ đối chiếu minh bạch.
-            </div>
+            <input
+              value={auditSearch}
+              onChange={(e) => setAuditSearch(e.target.value)}
+              placeholder="Lọc theo người thao tác, hành động..."
+              className="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white w-60 focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
+            />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
@@ -402,7 +443,19 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {auditLogs.map((log) => (
+                {auditLogs
+                  .filter((log) => {
+                    const q = auditSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      log.actorName.toLowerCase().includes(q) ||
+                      log.action.toLowerCase().includes(q) ||
+                      log.entityType.toLowerCase().includes(q) ||
+                      log.entityId.toLowerCase().includes(q) ||
+                      (log.actorRoleSnapshot ?? '').toLowerCase().includes(q)
+                    );
+                  })
+                  .map((log) => (
                   <tr key={log.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-4 py-2 whitespace-nowrap text-slate-500">{formatDateVn(log.createdAt)}</td>
                     <td className="px-4 py-2">

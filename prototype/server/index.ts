@@ -30,8 +30,50 @@ export async function createApp(customStore?: PrototypeStore) {
   scheduler.applySchedule();
 
   const app = express();
-  app.use(cors());
+  const allowedOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.use(
+    cors({
+      origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+      credentials: true,
+    })
+  );
   app.use(express.json({ limit: '15mb' }));
+
+  type AuditScopeCode = 'ALL' | 'AUDITOR_AND_OPERATOR' | 'SELF_ONLY';
+  const filterAuditLogsForUser = (user: User) => {
+    const isAdminUser = user.roles.includes('SYSTEM_ADMIN');
+    const isAuditorUser = user.roles.includes('AUDITOR_VIEWER');
+    let scope: AuditScopeCode = 'SELF_ONLY';
+    let scopeLabel = 'Chỉ xem nhật ký thao tác của chính bạn (Vận hành Connector)';
+
+    if (isAdminUser) {
+      scope = 'ALL';
+      scopeLabel = 'Toàn bộ hệ thống (Admin + Giám sát/Kiểm toán + Vận hành Connector + Hệ thống)';
+      return { scope, scopeLabel, logs: [...store.auditLogs] };
+    }
+
+    if (isAuditorUser) {
+      scope = 'AUDITOR_AND_OPERATOR';
+      scopeLabel = 'Giám sát/Kiểm toán & Vận hành Connector (ẩn thao tác riêng của Admin)';
+      const logs = store.auditLogs.filter((l) => {
+        if (l.actorUserId === user.id) return true;
+        const actorUser = l.actorUserId ? store.users.find((u) => u.id === l.actorUserId) : null;
+        const roleTokens = new Set<string>([
+          ...(l.actorRoleSnapshot ? l.actorRoleSnapshot.split(',').map((r) => r.trim()) : []),
+          ...(actorUser ? actorUser.roles : []),
+        ]);
+        if (roleTokens.has('SYSTEM_ADMIN')) return false;
+        return roleTokens.has('AUDITOR_VIEWER') || roleTokens.has('CONNECTOR_OPERATOR');
+      });
+      return { scope, scopeLabel, logs };
+    }
+
+    const logs = store.auditLogs.filter((l) => l.actorUserId === user.id);
+    return { scope, scopeLabel, logs };
+  };
 
   // Bearer Token Authentication middleware on all /api/* routes (except login, demo hints, health, OAuth callback)
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
@@ -189,13 +231,68 @@ export async function createApp(customStore?: PrototypeStore) {
     });
   });
 
-  app.get('/api/overview', async (_req, res) => {
+  app.get('/api/overview', async (req, res) => {
     const database = await store.getDatabaseStatus();
     const mappedHotels = store.hotels.filter((h) => Boolean(h.hubHotelId)).length;
     const activeLocations = store.googleLocations.filter((l) => l.connectionStatus === 'CONNECTED').length;
     const authErrorLocations = store.googleLocations.filter((l) => l.connectionStatus === 'AUTH_ERROR').length;
     const failedDeliveries = store.hubDeliveryLogs.filter((d) => d.status !== 'SUCCESS').length;
     const openAlertsCount = store.operationalAlerts.filter((a) => a.status === 'OPEN').length;
+
+    const locationByHotelId = new Map(
+      store.googleLocations.filter((l) => Boolean(l.hotelId)).map((l) => [l.hotelId as string, l])
+    );
+
+    const regionMap = new Map<string, { region: string; total: number; mappedHub: number; mappedGoogle: number }>();
+    let bothMapped = 0;
+    let hubOnly = 0;
+    let googleOnly = 0;
+    let unmapped = 0;
+
+    for (const h of store.hotels) {
+      const hasHub = Boolean(h.hubHotelId);
+      const hasGoogle = locationByHotelId.has(h.id);
+      if (hasHub && hasGoogle) bothMapped++;
+      else if (hasHub) hubOnly++;
+      else if (hasGoogle) googleOnly++;
+      else unmapped++;
+
+      const regKey = h.region?.trim() || 'Chưa phân loại';
+      const entry = regionMap.get(regKey) ?? { region: regKey, total: 0, mappedHub: 0, mappedGoogle: 0 };
+      entry.total++;
+      if (hasHub) entry.mappedHub++;
+      if (hasGoogle) entry.mappedGoogle++;
+      regionMap.set(regKey, entry);
+    }
+
+    const regionBreakdown = Array.from(regionMap.values()).sort((a, b) => b.total - a.total);
+    const totalHotelsCount = store.hotels.length;
+    const mappedGoogleHotels = bothMapped + googleOnly;
+
+    const syncBreakdown = {
+      success: store.syncJobs.filter((j) => j.status === 'SUCCESS').length,
+      partial: store.syncJobs.filter((j) => j.status === 'PARTIAL_ERROR').length,
+      failed: store.syncJobs.filter((j) => j.status === 'FAILED').length,
+      totalFetched: store.syncJobs.reduce((acc, j) => acc + (j.fetchedCount || 0), 0),
+      totalInserted: store.syncJobs.reduce((acc, j) => acc + (j.insertedCount || 0), 0),
+      totalUpdated: store.syncJobs.reduce((acc, j) => acc + (j.updatedCount || 0), 0),
+    };
+
+    const hubBreakdown = {
+      success: store.hubDeliveryLogs.filter((d) => d.status === 'SUCCESS').length,
+      partial: store.hubDeliveryLogs.filter((d) => d.status === 'PARTIAL').length,
+      failed: store.hubDeliveryLogs.filter((d) => d.status === 'FAILED').length,
+      totalSent: store.hubDeliveryLogs.reduce((acc, d) => acc + (d.sentCount || 0), 0),
+      totalAccepted: store.hubDeliveryLogs.reduce((acc, d) => acc + (d.acceptedCount || 0), 0),
+    };
+
+    const scopedAudit = filterAuditLogsForUser(req.currentUser);
+    const recentAuditLogs = scopedAudit.logs.slice(0, 6).map((l) => ({
+      ...l,
+      actorName: l.actorUserId
+        ? store.users.find((u) => u.id === l.actorUserId)?.fullName ?? l.actorUserId
+        : 'Hệ thống tự động',
+    }));
 
     res.json({
       database,
@@ -204,7 +301,7 @@ export async function createApp(customStore?: PrototypeStore) {
       policy: store.policy,
       scheduler: store.schedulerConfig,
       metrics: {
-        totalHotels: store.hotels.length,
+        totalHotels: totalHotelsCount,
         mappedHubHotels: mappedHotels,
         totalConnections: store.googleConnections.length,
         totalLocations: store.googleLocations.length,
@@ -218,6 +315,26 @@ export async function createApp(customStore?: PrototypeStore) {
         failedDeliveries,
         totalMetricSnapshots: store.metricSnapshots.length,
         openAlertsCount,
+      },
+      dashboard: {
+        regionBreakdown,
+        mappingSummary: {
+          totalHotels: totalHotelsCount,
+          bothMapped,
+          hubOnly,
+          googleOnly,
+          unmapped,
+          hubCoveragePct: totalHotelsCount > 0 ? Math.round((mappedHotels / totalHotelsCount) * 100) : 0,
+          googleCoveragePct: totalHotelsCount > 0 ? Math.round((mappedGoogleHotels / totalHotelsCount) * 100) : 0,
+        },
+        syncBreakdown,
+        hubBreakdown,
+        auditScope: {
+          scope: scopedAudit.scope,
+          scopeLabel: scopedAudit.scopeLabel,
+          visibleCount: scopedAudit.logs.length,
+          recentLogs: recentAuditLogs,
+        },
       },
       recentSyncJobs: store.syncJobs.slice(0, 8),
       recentDeliveries: store.hubDeliveryLogs.slice(0, 8),
@@ -972,10 +1089,14 @@ export async function createApp(customStore?: PrototypeStore) {
   });
 
   app.get('/api/audit-logs', (req, res) => {
-    let logs = [...store.auditLogs];
+    const scoped = filterAuditLogsForUser(req.currentUser);
+    let logs = scoped.logs;
     const actionFilter = req.query.action ? String(req.query.action) : '';
     if (actionFilter) logs = logs.filter((l) => l.action.includes(actionFilter));
     res.json({
+      scope: scoped.scope,
+      scopeLabel: scoped.scopeLabel,
+      totalVisible: logs.length,
       logs: logs.slice(0, 150).map((l) => ({
         ...l,
         actorName: l.actorUserId
@@ -1087,15 +1208,15 @@ export async function createApp(customStore?: PrototypeStore) {
   return { app, store, scheduler };
 }
 
-const isMain = process.argv[1] && process.argv[1].endsWith('index.ts');
+const isMain = Boolean(process.argv[1] && /[\\/]index\.(ts|js)$/.test(process.argv[1]));
 if (isMain) {
   const PORT = Number(process.env.PORT || 4000);
   const pgStore = new PrototypeStore();
   createApp(pgStore).then(async ({ app }) => {
     const dbStatus = await pgStore.getDatabaseStatus();
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(
-        `[A25 GBP Connector Backend] API listening on http://localhost:${PORT} (db=${dbStatus.engine}:${dbStatus.connected ? dbStatus.databaseName : 'disconnected'}, mode=${pgStore.googleAuth.getMode()}, hotels=${pgStore.hotels.length}, reviews=${pgStore.reviews.length}, policyLongTerm=${pgStore.policy.allowLongTermStorage}, policyAI=${pgStore.policy.allowAiProcessing})`
+        `[A25 GBP Connector Backend] API listening on http://0.0.0.0:${PORT} (db=${dbStatus.engine}:${dbStatus.connected ? dbStatus.databaseName : 'disconnected'}, mode=${pgStore.googleAuth.getMode()}, hotels=${pgStore.hotels.length}, reviews=${pgStore.reviews.length}, policyLongTerm=${pgStore.policy.allowLongTermStorage}, policyAI=${pgStore.policy.allowAiProcessing})`
       );
     });
   });

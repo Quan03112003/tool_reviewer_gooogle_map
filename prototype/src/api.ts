@@ -2,6 +2,15 @@ import { notify } from './components/ToastContainer';
 import type { RoleCode, User } from '../server/types';
 
 const TOKEN_STORAGE_KEY = 'a25_review_auth_token';
+const API_BASE_URL = String(
+  ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ?? '')
+).replace(/\/+$/, '');
+
+function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE_URL}${path}`;
+}
+
 let onUnauthorizedCallback: (() => void) | null = null;
 
 export function setAuthToken(token: string | null) {
@@ -27,7 +36,7 @@ function buildAuthHeaders(extra?: HeadersInit): HeadersInit {
 }
 
 export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     ...options,
     headers: buildAuthHeaders(options?.headers),
   });
@@ -68,7 +77,7 @@ export async function downloadAuthenticatedCsv(
   successTitle: string
 ): Promise<void> {
   const token = getAuthToken();
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {

@@ -575,9 +575,62 @@ async function main() {
       assert.equal(runNow.status, 200);
 
       const logsRes = await apiJson(baseUrl, '/api/audit-logs', { token: auditorToken });
+      assert.equal(logsRes.status, 200);
+      assert.equal(logsRes.data.scope, 'AUDITOR_AND_OPERATOR');
       const serialized = JSON.stringify(logsRes.data.logs);
       assert.equal(serialized.includes(hubSecret), false);
       assert.equal(serialized.includes('Điều hòa không mát'), false);
+
+      // Verify strict 3-tier RBAC visibility on /api/audit-logs:
+      // 1) CONNECTOR_OPERATOR sees ONLY self logs
+      const opLogsRes = await apiJson(baseUrl, '/api/audit-logs', { token: operatorToken });
+      assert.equal(opLogsRes.status, 200);
+      assert.equal(opLogsRes.data.scope, 'SELF_ONLY');
+      assert.ok(opLogsRes.data.logs.length > 0);
+      assert.equal(
+        opLogsRes.data.logs.every((l: any) => l.actorUserId === 'user-operator'),
+        true,
+        'CONNECTOR_OPERATOR must only see their own audit logs'
+      );
+
+      // 2) AUDITOR_VIEWER sees auditor + operator logs, NEVER admin logs
+      assert.equal(
+        logsRes.data.logs.some((l: any) => l.actorUserId === 'user-operator'),
+        true,
+        'AUDITOR_VIEWER must see CONNECTOR_OPERATOR logs'
+      );
+      assert.equal(
+        logsRes.data.logs.some((l: any) => l.actorUserId === 'user-auditor'),
+        true,
+        'AUDITOR_VIEWER must see own AUDITOR_VIEWER logs'
+      );
+      assert.equal(
+        logsRes.data.logs.some((l: any) => l.actorUserId === 'user-admin' || String(l.actorRoleSnapshot || '').includes('SYSTEM_ADMIN')),
+        false,
+        'AUDITOR_VIEWER must NOT see SYSTEM_ADMIN logs'
+      );
+
+      // 3) SYSTEM_ADMIN sees ALL logs including admin, auditor, and operator
+      const adminLogsRes = await apiJson(baseUrl, '/api/audit-logs', { token: adminToken });
+      assert.equal(adminLogsRes.status, 200);
+      assert.equal(adminLogsRes.data.scope, 'ALL');
+      assert.equal(
+        adminLogsRes.data.logs.some((l: any) => l.actorUserId === 'user-admin'),
+        true,
+        'SYSTEM_ADMIN must see admin logs'
+      );
+      assert.equal(
+        adminLogsRes.data.logs.some((l: any) => l.actorUserId === 'user-operator'),
+        true,
+        'SYSTEM_ADMIN must see operator logs'
+      );
+      assert.equal(
+        adminLogsRes.data.logs.some((l: any) => l.actorUserId === 'user-auditor'),
+        true,
+        'SYSTEM_ADMIN must see auditor logs'
+      );
+      assert.ok(adminLogsRes.data.logs.length >= logsRes.data.logs.length);
+      assert.ok(logsRes.data.logs.length >= opLogsRes.data.logs.length);
     });
 
     await runTest('8. Operational Alerting Webhook (HMAC) + Location Access & Quota 0 QPM Test + Acknowledge', async () => {

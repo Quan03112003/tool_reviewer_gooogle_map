@@ -382,10 +382,14 @@ export class PostgresRepository {
   private boundStore: PrototypeStore | null = null;
 
   constructor(databaseUrl: string) {
+    let isRemoteCloudDb = false;
     try {
       const parsed = new URL(databaseUrl);
       this.databaseName = parsed.pathname.replace(/^\//, '') || null;
       this.hostPreview = `${parsed.hostname}:${parsed.port || '5432'}`;
+      const isLocalHost = ['localhost', '127.0.0.1', '::1', 'postgres'].includes(parsed.hostname.toLowerCase());
+      const sslMode = parsed.searchParams.get('sslmode');
+      isRemoteCloudDb = !isLocalHost || sslMode === 'require' || sslMode === 'verify-full' || process.env.PGSSL === 'true';
     } catch {
       this.hostPreview = 'postgresql';
     }
@@ -393,7 +397,8 @@ export class PostgresRepository {
       connectionString: databaseUrl,
       max: 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: isRemoteCloudDb ? 15_000 : 5_000,
+      ...(isRemoteCloudDb ? { ssl: { rejectUnauthorized: false } } : {}),
     });
   }
 
