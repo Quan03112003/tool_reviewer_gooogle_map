@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, downloadAuthenticatedCsv, formatDateVn } from '../api';
 import { notify } from '../components/ToastContainer';
+import { PaginationBar } from '../components/PaginationBar';
 import type { GoogleAccountRole, GoogleConnection, GoogleLocation, Hotel, RoleCode, SyncJob } from '../../server/types';
 
 interface HotelMappingRow extends Hotel {
@@ -39,6 +40,8 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
   const [regionFilter, setRegionFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   // Add/Edit modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -109,6 +112,20 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       );
     });
   }, [hotels, search, regionFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, regionFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredHotels.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedHotels = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredHotels.slice(start, start + pageSize);
+  }, [filteredHotels, safePage, pageSize]);
+
+  const allOnPageSelected =
+    paginatedHotels.length > 0 && paginatedHotels.every((h) => selectedIds.includes(h.id));
 
   const openCreateModal = () => {
     setEditingHotel(null);
@@ -534,10 +551,16 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                 <th className="px-3 py-3 w-8">
                   <input
                     type="checkbox"
-                    checked={filteredHotels.length > 0 && selectedIds.length === filteredHotels.length}
-                    onChange={(e) =>
-                      setSelectedIds(e.target.checked ? filteredHotels.map((h) => h.id) : [])
-                    }
+                    checked={allOnPageSelected}
+                    onChange={(e) => {
+                      const pageIds = paginatedHotels.map((h) => h.id);
+                      if (e.target.checked) {
+                        setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+                      } else {
+                        setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+                      }
+                    }}
+                    title="Chọn tất cả chi nhánh trong trang này"
                   />
                 </th>
                 <th className="px-3 py-3 font-semibold">Mã A25 / Tên cơ sở</th>
@@ -566,7 +589,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                   </td>
                 </tr>
               ) : (
-                filteredHotels.map((h) => (
+                paginatedHotels.map((h) => (
                   <tr key={h.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-3 py-2.5">
                       <input
@@ -691,6 +714,14 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          totalItems={filteredHotels.length}
+          currentPage={safePage}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="chi nhánh"
+        />
       </div>
 
       {/* Add / Edit Hotel Modal */}

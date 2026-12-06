@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, formatDateVn } from '../api';
 import { notify } from '../components/ToastContainer';
+import { PaginationBar } from '../components/PaginationBar';
 import type {
   AuditLog,
   RawReviewPayload,
@@ -45,6 +46,12 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
   const [auditScope, setAuditScope] = useState<'ALL' | 'AUDITOR_AND_OPERATOR' | 'SELF_ONLY'>('SELF_ONLY');
   const [auditScopeLabel, setAuditScopeLabel] = useState('');
   const [auditSearch, setAuditSearch] = useState('');
+  const [syncPage, setSyncPage] = useState(1);
+  const [syncPageSize, setSyncPageSize] = useState(15);
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditPageSize, setAuditPageSize] = useState(15);
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersPageSize, setUsersPageSize] = useState(10);
   const [users, setUsers] = useState<User[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -196,6 +203,34 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
     }
   };
 
+  useEffect(() => {
+    setAuditPage(1);
+  }, [auditSearch]);
+
+  const filteredAuditLogs = auditLogs.filter((log) => {
+    const q = auditSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      log.actorName.toLowerCase().includes(q) ||
+      log.action.toLowerCase().includes(q) ||
+      log.entityType.toLowerCase().includes(q) ||
+      log.entityId.toLowerCase().includes(q) ||
+      (log.actorRoleSnapshot ?? '').toLowerCase().includes(q)
+    );
+  });
+
+  const safeSyncPage = Math.min(syncPage, Math.max(1, Math.ceil(syncJobs.length / syncPageSize)));
+  const paginatedSyncJobs = syncJobs.slice((safeSyncPage - 1) * syncPageSize, safeSyncPage * syncPageSize);
+
+  const safeAuditPage = Math.min(auditPage, Math.max(1, Math.ceil(filteredAuditLogs.length / auditPageSize)));
+  const paginatedAuditLogs = filteredAuditLogs.slice(
+    (safeAuditPage - 1) * auditPageSize,
+    safeAuditPage * auditPageSize
+  );
+
+  const safeUsersPage = Math.min(usersPage, Math.max(1, Math.ceil(users.length / usersPageSize)));
+  const paginatedUsers = users.slice((safeUsersPage - 1) * usersPageSize, safeUsersPage * usersPageSize);
+
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
@@ -336,26 +371,42 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {syncJobs.map((j) => (
-                    <tr key={j.id} className="hover:bg-rose-50/25 transition-colors">
-                      <td className="px-4 py-2 whitespace-nowrap text-slate-600">{formatDateVn(j.startedAt)}</td>
-                      <td className="px-4 py-2">
-                        <span className="font-mono font-semibold text-[#8b1e24] mr-1">{j.hotelCode || ''}</span>
-                        {j.hotelName}
-                      </td>
-                      <td className="px-4 py-2 font-mono text-[11px]">{j.apiMethod} • {j.triggerType}</td>
-                      <td className="px-4 py-2 font-mono">{j.fetchedCount} / +{j.insertedCount} / ~{j.updatedCount}</td>
-                      <td className="px-4 py-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
-                          {j.status}
-                        </span>
-                        {j.errorLog && <div className="text-[10px] text-red-600 mt-0.5">{j.errorLog}</div>}
+                  {paginatedSyncJobs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
+                        Chưa có lượt đồng bộ nào.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    paginatedSyncJobs.map((j) => (
+                      <tr key={j.id} className="hover:bg-rose-50/25 transition-colors">
+                        <td className="px-4 py-2 whitespace-nowrap text-slate-600">{formatDateVn(j.startedAt)}</td>
+                        <td className="px-4 py-2">
+                          <span className="font-mono font-semibold text-[#8b1e24] mr-1">{j.hotelCode || ''}</span>
+                          {j.hotelName}
+                        </td>
+                        <td className="px-4 py-2 font-mono text-[11px]">{j.apiMethod} • {j.triggerType}</td>
+                        <td className="px-4 py-2 font-mono">{j.fetchedCount} / +{j.insertedCount} / ~{j.updatedCount}</td>
+                        <td className="px-4 py-2">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
+                            {j.status}
+                          </span>
+                          {j.errorLog && <div className="text-[10px] text-red-600 mt-0.5">{j.errorLog}</div>}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              totalItems={syncJobs.length}
+              currentPage={safeSyncPage}
+              pageSize={syncPageSize}
+              onPageChange={setSyncPage}
+              onPageSizeChange={setSyncPageSize}
+              itemLabel="lượt đồng bộ"
+            />
           </div>
 
           {isAdmin && (
@@ -443,19 +494,14 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {auditLogs
-                  .filter((log) => {
-                    const q = auditSearch.trim().toLowerCase();
-                    if (!q) return true;
-                    return (
-                      log.actorName.toLowerCase().includes(q) ||
-                      log.action.toLowerCase().includes(q) ||
-                      log.entityType.toLowerCase().includes(q) ||
-                      log.entityId.toLowerCase().includes(q) ||
-                      (log.actorRoleSnapshot ?? '').toLowerCase().includes(q)
-                    );
-                  })
-                  .map((log) => (
+                {paginatedAuditLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
+                      Không có nhật ký thao tác nào phù hợp.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedAuditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-4 py-2 whitespace-nowrap text-slate-500">{formatDateVn(log.createdAt)}</td>
                     <td className="px-4 py-2">
@@ -473,10 +519,19 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
                       {log.errorDetail && <div className="text-[10px] text-red-600 mt-0.5">{log.errorDetail}</div>}
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            totalItems={filteredAuditLogs.length}
+            currentPage={safeAuditPage}
+            pageSize={auditPageSize}
+            onPageChange={setAuditPage}
+            onPageSizeChange={setAuditPageSize}
+            itemLabel="nhật ký"
+          />
         </div>
       )}
 
@@ -555,7 +610,7 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {users.map((u) => (
+                  {paginatedUsers.map((u) => (
                     <tr key={u.id} className="hover:bg-rose-50/25 transition-colors">
                       <td className="px-4 py-2.5">
                         <div className="font-semibold text-slate-900">{u.fullName}</div>
@@ -588,6 +643,15 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              totalItems={users.length}
+              currentPage={safeUsersPage}
+              pageSize={usersPageSize}
+              onPageChange={setUsersPage}
+              onPageSizeChange={setUsersPageSize}
+              pageSizeOptions={[10, 20, 50]}
+              itemLabel="tài khoản"
+            />
           </div>
         </div>
       )}

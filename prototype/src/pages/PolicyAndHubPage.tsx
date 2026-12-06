@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, downloadAuthenticatedCsv, formatDateVn } from '../api';
 import { notify } from '../components/ToastContainer';
+import { PaginationBar } from '../components/PaginationBar';
 import type {
   AlertConfig,
   GooglePolicyConfig,
@@ -70,6 +71,8 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [delivPage, setDelivPage] = useState(1);
+  const [delivPageSize, setDelivPageSize] = useState(10);
 
   // Alerting form
   const [aForm, setAForm] = useState({
@@ -454,6 +457,10 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
     return <div className="p-6 text-sm text-slate-500">Đang tải Chính sách Google & A25 Hub...</div>;
   }
 
+  const totalDelivPages = Math.max(1, Math.ceil(deliveries.length / delivPageSize));
+  const safeDelivPage = Math.min(delivPage, totalDelivPages);
+  const paginatedDeliveries = deliveries.slice((safeDelivPage - 1) * delivPageSize, safeDelivPage * delivPageSize);
+
   return (
     <div className="space-y-5">
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
@@ -816,7 +823,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
                   </td>
                 </tr>
               ) : (
-                deliveries.map((d) => (
+                paginatedDeliveries.map((d) => (
                   <tr key={d.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-4 py-2.5 whitespace-nowrap text-slate-600">{formatDateVn(d.sentAt)}</td>
                     <td className="px-4 py-2.5">
@@ -866,6 +873,15 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          totalItems={deliveries.length}
+          currentPage={safeDelivPage}
+          pageSize={delivPageSize}
+          onPageChange={setDelivPage}
+          onPageSizeChange={setDelivPageSize}
+          pageSizeOptions={[10, 20, 50]}
+          itemLabel="lượt gửi Hub"
+        />
       </div>
 
       {/* F06 PROGRAMMATIC METRICS (Hidden for non-admins while locked) */}

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, formatDateVn } from '../api';
 import { notify } from '../components/ToastContainer';
+import { PaginationBar } from '../components/PaginationBar';
 import type { GoogleConnection, RoleCode } from '../../server/types';
 
 interface GooglePublicConfig {
@@ -46,6 +47,8 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
   const [clientSecret, setClientSecret] = useState('');
   const [redirectUri, setRedirectUri] = useState('');
   const [newAccountLabel, setNewAccountLabel] = useState('');
+  const [connPage, setConnPage] = useState(1);
+  const [connPageSize, setConnPageSize] = useState(10);
 
   const isAdmin = userRoles.includes('SYSTEM_ADMIN');
   const canOperate = isAdmin || userRoles.includes('CONNECTOR_OPERATOR');
@@ -147,6 +150,10 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
   if (loading && !config) {
     return <div className="p-6 text-sm text-slate-500">Đang tải cấu hình Google Business Profile OAuth 2.0...</div>;
   }
+
+  const totalConnPages = Math.max(1, Math.ceil(connections.length / connPageSize));
+  const safeConnPage = Math.min(connPage, totalConnPages);
+  const paginatedConnections = connections.slice((safeConnPage - 1) * connPageSize, safeConnPage * connPageSize);
 
   return (
     <div className="space-y-5">
@@ -286,7 +293,7 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {connections.map((conn) => (
+              {paginatedConnections.map((conn) => (
                 <tr key={conn.id} className="hover:bg-rose-50/25 transition-colors">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-slate-900">{conn.label}</div>
@@ -352,6 +359,15 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          totalItems={connections.length}
+          currentPage={safeConnPage}
+          pageSize={connPageSize}
+          onPageChange={setConnPage}
+          onPageSizeChange={setConnPageSize}
+          pageSizeOptions={[10, 20, 50]}
+          itemLabel="tài khoản Google"
+        />
       </div>
     </div>
   );
