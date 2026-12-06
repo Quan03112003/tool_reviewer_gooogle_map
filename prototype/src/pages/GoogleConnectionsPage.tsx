@@ -157,9 +157,9 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Tài khoản Google Maps (Quản lý hồ sơ khách sạn)</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Tài khoản Google Maps (Quản lý hồ sơ khách sạn)</h1>
           <p className="text-xs text-slate-500 mt-1">
             Kết nối các tài khoản Gmail đang quản lý Google Maps của các cơ sở A25 — không cần chia sẻ mật khẩu giữa các chi nhánh
           </p>
@@ -260,17 +260,17 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
             </p>
           </div>
           {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
               <input
                 value={newAccountLabel}
                 onChange={(e) => setNewAccountLabel(e.target.value)}
                 placeholder="Nhãn cụm (VD: Cụm Miền Nam)"
-                className="px-3.5 py-2 text-xs border border-slate-300 rounded-xl w-48 bg-white focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
+                className="px-3.5 py-2 text-xs border border-slate-300 rounded-xl w-full sm:w-48 bg-white focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
               />
               <button
                 type="button"
                 onClick={handleConnectNewAccount}
-                className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm transition inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm transition inline-flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Kết nối thêm tài khoản Google (OAuth 2.0)
@@ -281,7 +281,7 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full min-w-[640px] text-xs text-left">
             <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3 font-semibold">Nhãn cụm cơ sở</th>

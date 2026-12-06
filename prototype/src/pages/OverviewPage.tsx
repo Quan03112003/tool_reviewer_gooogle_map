@@ -248,15 +248,15 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
     <div className="space-y-5">
       {/* Header + Quick Actions */}
       <div
-        className={`rounded-2xl p-5 border shadow-sm flex flex-wrap items-center justify-between gap-4 transition-colors a25-fade-up ${
+        className={`rounded-2xl p-4 sm:p-5 border shadow-sm flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3.5 transition-colors a25-fade-up ${
           christmasEnabled
             ? 'bg-gradient-to-r from-white via-[#fffdf7] to-rose-50/60 border-[#d4a646]/35 a25-festive-shimmer'
             : 'bg-white border-slate-200/80'
         }`}
       >
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Dashboard & Tổng quan vận hành</h1>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Dashboard & Tổng quan vận hành</h1>
             {christmasEnabled && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#8b1e24]/10 text-[#8b1e24] border border-[#d4a646]/40">
                 <Sparkles className="w-3 h-3 text-[#b8861e]" /> Mùa Giáng sinh A25
@@ -267,11 +267,11 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
             Theo dõi tình trạng lấy đánh giá từ Google Maps và gửi tự động sang A25 Hotel Hub (dễ dùng cho mọi phòng ban)
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => loadOverview(false)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
+            className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Cập nhật số liệu
           </button>
@@ -281,7 +281,7 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
                 type="button"
                 disabled={busyAction !== null}
                 onClick={handleRunBatchSync}
-                className={`px-4 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm hover:shadow transition ${
+                className={`flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm hover:shadow transition ${
                   christmasEnabled
                     ? 'bg-gradient-to-r from-[#8b1e24] to-[#a6262e] hover:from-[#75181d] hover:to-[#8b1e24]'
                     : 'bg-[#8b1e24] hover:bg-[#6c1419]'
@@ -296,7 +296,7 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
                     type="button"
                     disabled={busyAction !== null}
                     onClick={handleRunSchedulerNow}
-                    className={`px-3.5 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5 shadow-2xs transition ${
+                    className={`flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5 shadow-2xs transition ${
                       christmasEnabled
                         ? 'bg-[#123524] hover:bg-[#0d281b]'
                         : 'bg-slate-800 hover:bg-slate-900'
@@ -309,7 +309,7 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
                     type="button"
                     disabled={busyAction !== null}
                     onClick={handleRunPurge}
-                    className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 disabled:opacity-50 transition inline-flex items-center gap-1.5"
+                    className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 disabled:opacity-50 transition inline-flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     {busyAction === 'purge' ? 'Đang dọn...' : 'Dọn dữ liệu quá hạn'}
@@ -517,39 +517,43 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
       )}
 
       {/* KPI Metrics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => onNavigate('branches')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#8b1e24]/45 transition-all group a25-fade-up a25-stagger-1 cursor-pointer"
+          className="text-left p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#8b1e24]/45 transition-all group a25-fade-up a25-stagger-1 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500 text-xs font-medium">Số chi nhánh A25 đã gắn Hub</span>
-            <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#8b1e24] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <Building2 className="w-4 h-4" />
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-slate-500 text-[11px] sm:text-xs font-medium leading-snug">Chi nhánh A25 gắn Hub</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-rose-50 text-[#8b1e24] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+              <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2.5 sm:mt-3 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {metrics.totalHotels}{' '}
-            <span className="text-xs font-normal text-slate-500">({metrics.mappedHubHotels} có Hub ID)</span>
+            <span className="block sm:inline text-[11px] sm:text-xs font-normal text-slate-500">
+              ({metrics.mappedHubHotels} có Hub ID)
+            </span>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('google')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-500/45 transition-all group a25-fade-up a25-stagger-2 cursor-pointer"
+          className="text-left p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-500/45 transition-all group a25-fade-up a25-stagger-2 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500 text-xs font-medium">Hồ sơ Google Maps đang hoạt động</span>
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <CheckCircle2 className="w-4 h-4" />
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-slate-500 text-[11px] sm:text-xs font-medium leading-snug">Hồ sơ Maps hoạt động</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2.5 sm:mt-3 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {metrics.activeLocations}/{metrics.totalLocations}{' '}
             {metrics.authErrorLocations > 0 && (
-              <span className="text-xs text-red-600 font-semibold">({metrics.authErrorLocations} lỗi auth)</span>
+              <span className="block sm:inline text-[11px] sm:text-xs text-red-600 font-semibold">
+                ({metrics.authErrorLocations} lỗi auth)
+              </span>
             )}
           </div>
         </button>
@@ -557,18 +561,20 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
         <button
           type="button"
           onClick={() => onNavigate('ops-logs')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-blue-500/45 transition-all group a25-fade-up a25-stagger-3 cursor-pointer"
+          className="text-left p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-blue-500/45 transition-all group a25-fade-up a25-stagger-3 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500 text-xs font-medium">Đánh giá đang lưu tạm</span>
-            <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <Database className="w-4 h-4" />
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-slate-500 text-[11px] sm:text-xs font-medium leading-snug">Đánh giá lưu tạm</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+              <Database className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2.5 sm:mt-3 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {metrics.totalReviews}{' '}
             {isAdmin && (
-              <span className="text-xs font-normal text-slate-500">/ {metrics.totalRawPayloads} raw JSON</span>
+              <span className="block sm:inline text-[11px] sm:text-xs font-normal text-slate-500">
+                / {metrics.totalRawPayloads} raw JSON
+              </span>
             )}
           </div>
         </button>
@@ -576,26 +582,30 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
         <button
           type="button"
           onClick={() => onNavigate('policy-hub')}
-          className="text-left p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#d4a646]/65 transition-all group a25-fade-up a25-stagger-4 cursor-pointer"
+          className="text-left p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#d4a646]/65 transition-all group a25-fade-up a25-stagger-4 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500 text-xs font-medium">Lượt gửi sang A25 Hub</span>
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-slate-500 text-[11px] sm:text-xs font-medium leading-snug">Lượt gửi A25 Hub</span>
             <span
-              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform ${
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform ${
                 metrics.failedDeliveries > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
               }`}
             >
               {metrics.failedDeliveries > 0 ? (
-                <AlertTriangle className="w-4 h-4" />
+                <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               ) : (
-                <Send className="w-4 h-4" />
+                <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               )}
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2.5 sm:mt-3 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {metrics.totalHubDeliveries}{' '}
-            <span className={`text-xs font-semibold ${metrics.failedDeliveries > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-              ({metrics.failedDeliveries} lượt lỗi/một phần)
+            <span
+              className={`block sm:inline text-[11px] sm:text-xs font-semibold ${
+                metrics.failedDeliveries > 0 ? 'text-red-600' : 'text-emerald-600'
+              }`}
+            >
+              ({metrics.failedDeliveries} lỗi/một phần)
             </span>
           </div>
         </button>
@@ -774,11 +784,11 @@ export const OverviewPage: React.FC<Props> = ({ userRoles, onNavigate, christmas
                 <div className="p-4 text-slate-400">Chưa có nhật ký thao tác nào trong phạm vi quyền của bạn.</div>
               ) : (
                 dashboard.auditScope.recentLogs.map((log) => (
-                  <div key={log.id} className="px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-rose-50/25 transition-colors">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div key={log.id} className="px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-rose-50/25 transition-colors">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
                       <span className="text-[11px] text-slate-400 whitespace-nowrap">{formatDateVn(log.createdAt)}</span>
-                      <span className="font-semibold text-slate-800 truncate">{log.actorName}</span>
-                      <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                      <span className="font-semibold text-slate-800 truncate max-w-[180px] sm:max-w-none">{log.actorName}</span>
+                      <span className="font-mono text-[10px] sm:text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 break-all">
                         {log.action}
                       </span>
                       <span className="font-mono text-[10px] text-slate-500 hidden md:inline">

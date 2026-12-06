@@ -423,9 +423,9 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Danh sách chi nhánh A25 & Liên kết Google Maps</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Danh sách chi nhánh A25 & Liên kết Google Maps</h1>
           <p className="text-xs text-slate-500 mt-1">
             Quản lý danh sách 67+ khách sạn, lấy tự động từ A25 Hub, xuất file Excel (CSV) gửi CSKH rà soát và bấm lấy đánh giá Google
           </p>
@@ -542,9 +542,121 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
         )}
       </div>
 
-      {/* Table */}
+      {/* Table (Desktop) & Card List (Mobile) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading && hotels.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400">Đang tải danh sách chi nhánh...</div>
+          ) : filteredHotels.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500">
+              <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <div className="font-semibold text-slate-700">Danh sách chi nhánh hiện đang trống</div>
+              <div className="text-[11px] mt-1">
+                Bấm nút <strong>“Lấy DS từ A25 Hub”</strong> ở trên để đồng bộ danh sách khách sạn trực tiếp từ A25 Hub.
+              </div>
+            </div>
+          ) : (
+            paginatedHotels.map((h) => (
+              <div key={h.id} className="p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(h.id)}
+                    onChange={() => toggleSelect(h.id)}
+                    className="mt-1 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-slate-900 leading-snug">
+                      <span className="font-mono text-[#8b1e24] mr-1.5">{h.hotelCode}</span>
+                      {h.name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      {h.region} • {h.address || 'Chưa có địa chỉ'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                  {h.hubHotelId ? (
+                    <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 font-mono text-[10px] font-semibold">
+                      Hub: {h.hubHotelId}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-semibold">
+                      Chưa gắn Hub
+                    </span>
+                  )}
+
+                  {h.googleLocation ? (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        h.googleLocation.connectionStatus === 'CONNECTED'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {isAdmin
+                        ? `Maps: ${h.googleLocation.googleLocationId}`
+                        : h.googleLocation.connectionStatus === 'CONNECTED'
+                          ? 'Đã liên kết Maps'
+                          : 'Chờ xác minh'}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-medium">
+                      Chưa gắn Maps
+                    </span>
+                  )}
+
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                    {h.syncedReviewCount} đánh giá
+                  </span>
+                </div>
+
+                {canOperate && (
+                  <div className="flex flex-wrap items-center gap-1.5 pl-6 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(h)}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Edit3 className="w-3 h-3" /> Sửa
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId !== null || !h.googleLocation}
+                      onClick={() => handleTestAccess(h)}
+                      className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-semibold disabled:opacity-40 inline-flex items-center gap-1"
+                    >
+                      <ShieldCheck className="w-3 h-3" /> Kiểm tra
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId !== null || !h.googleLocation}
+                      onClick={() => handleSyncSingle(h)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#8b1e24] text-white text-[11px] font-semibold disabled:opacity-40 inline-flex items-center gap-1"
+                    >
+                      <Play className="w-3 h-3" /> Lấy ĐG
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        disabled={busyId !== null}
+                        onClick={() => handleDeleteHotel(h)}
+                        className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[11px] font-semibold disabled:opacity-40 inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" /> Xóa
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-gradient-to-r from-slate-50 to-[#fcfaf5] text-slate-600 border-b border-slate-200">
               <tr>
@@ -727,7 +839,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       {/* Add / Edit Hotel Modal */}
       {modalOpen && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingHotel ? `Cập nhật Mapping: ${editingHotel.hotelCode}` : 'Thêm chi nhánh & Mapping 3 khóa'}
@@ -887,7 +999,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       {/* Sync Branches from A25 Hub Modal */}
       {hubModalOpen && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900">Đồng bộ danh mục chi nhánh từ A25 Hub</h3>
               <button type="button" onClick={() => setHubModalOpen(false)} className="text-slate-400 hover:text-slate-700">
@@ -953,7 +1065,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       {/* CSV Mapping Import Modal */}
       {csvModalOpen && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900">Nhập hàng loạt CSV Mapping chi nhánh (BA Phụ lục 1A/1C)</h3>
               <button type="button" onClick={() => setCsvModalOpen(false)} className="text-slate-400 hover:text-slate-700">

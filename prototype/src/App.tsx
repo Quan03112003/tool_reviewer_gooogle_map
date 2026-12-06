@@ -5,6 +5,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Menu,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -42,6 +43,7 @@ export function App() {
   const [opsInitialSubTab, setOpsInitialSubTab] = useState<'scheduler' | 'sync-raw' | 'audit' | 'users'>('scheduler');
   const [christmasEnabled, setChristmasEnabled] = useState<boolean>(getInitialChristmasEnabled);
   const [snowBoosted, setSnowBoosted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Change password modal
   const [pwdModalOpen, setPwdModalOpen] = useState(false);
@@ -162,17 +164,31 @@ export function App() {
     );
   }
 
-  const navItems: Array<{ id: NavTab; label: string; desc: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: '1. Dashboard & Tổng quan', desc: 'Biểu đồ, chỉ số & thao tác nhanh', icon: Activity },
-    { id: 'google', label: '2. Tài khoản Google Maps', desc: 'Kết nối Gmail quản lý cơ sở', icon: KeyRound },
-    { id: 'branches', label: '3. Danh sách chi nhánh A25', desc: 'Gắn mã Hub & hồ sơ Maps', icon: Building2 },
-    { id: 'policy-hub', label: '4. Gửi A25 Hub & Quy định', desc: 'Đẩy dữ liệu & đối chiếu lỗi', icon: ShieldCheck },
-    { id: 'ops-logs', label: '5. Lịch tự động & Nhật ký', desc: 'Hẹn giờ, audit log & tài khoản', icon: Terminal },
+  const navItems: Array<{
+    id: NavTab;
+    label: string;
+    shortLabel: string;
+    desc: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'overview', label: '1. Dashboard & Tổng quan', shortLabel: 'Tổng quan', desc: 'Biểu đồ, chỉ số & thao tác nhanh', icon: Activity },
+    { id: 'google', label: '2. Tài khoản Google Maps', shortLabel: 'Google', desc: 'Kết nối Gmail quản lý cơ sở', icon: KeyRound },
+    { id: 'branches', label: '3. Danh sách chi nhánh A25', shortLabel: 'Chi nhánh', desc: 'Gắn mã Hub & hồ sơ Maps', icon: Building2 },
+    { id: 'policy-hub', label: '4. Gửi A25 Hub & Quy định', shortLabel: 'A25 Hub', desc: 'Đẩy dữ liệu & đối chiếu lỗi', icon: ShieldCheck },
+    { id: 'ops-logs', label: '5. Lịch tự động & Nhật ký', shortLabel: 'Nhật ký', desc: 'Hẹn giờ, audit log & tài khoản', icon: Terminal },
   ];
+
+  const activeNav = navItems.find((n) => n.id === activeTab) ?? navItems[0];
+
+  const selectTab = (id: NavTab) => {
+    setActiveTab(id);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div
-      className={`min-h-screen flex flex-col lg:flex-row relative ${
+      className={`min-h-screen flex flex-col lg:flex-row relative overflow-x-clip ${
         christmasEnabled
           ? 'bg-gradient-to-br from-[#fdfbf6] via-[#f8faf9] to-rose-50/40'
           : 'bg-slate-100'
@@ -182,9 +198,79 @@ export function App() {
       <ChristmasSnowfall enabled={christmasEnabled} boosted={snowBoosted} />
       <ChristmasClickSparkles enabled={christmasEnabled} />
 
-      {/* Sidebar */}
+      {/* Mobile Compact Sticky Top Bar (< lg) */}
+      <header
+        className={`lg:hidden sticky top-0 z-30 text-white px-3.5 h-14 flex items-center justify-between gap-2 shadow-md ${
+          christmasEnabled
+            ? 'bg-gradient-to-r from-[#112c20] via-[#1c2f27] to-[#5e1419]'
+            : 'bg-slate-950'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Mở menu điều hướng"
+            className="p-2 -ml-1 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#9e232a] to-[#681217] border border-amber-300/45 flex items-center justify-center font-extrabold text-amber-300 text-xs shrink-0">
+            A25
+          </div>
+          <div className="min-w-0">
+            <div className="font-bold text-xs text-white truncate flex items-center gap-1">
+              <span>{activeNav.shortLabel}</span>
+              {christmasEnabled && <span className="text-xs a25-swing">🎄</span>}
+            </div>
+            <div className="text-[10px] text-amber-200/85 truncate">{session.user.fullName}</div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {christmasEnabled && (
+            <button
+              type="button"
+              onClick={triggerSnowFlurry}
+              title={snowBoosted ? 'Tuyết dày đang bật' : 'Thả thêm tuyết rơi'}
+              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                snowBoosted
+                  ? 'bg-amber-300/25 border-amber-200/60 text-white'
+                  : 'bg-white/10 border-white/20 text-amber-100'
+              }`}
+            >
+              ❄️
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleChristmas}
+            title="Bật/Tắt giao diện Giáng sinh"
+            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 cursor-pointer ${
+              christmasEnabled
+                ? 'bg-amber-400/20 border-amber-300/40 text-amber-100'
+                : 'bg-white/10 border-white/15 text-slate-300'
+            }`}
+          >
+            <Snowflake className="w-3 h-3 text-amber-300" />
+            {christmasEnabled ? 'Noel' : 'Tắt'}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
+        />
+      )}
+
+      {/* Sidebar (Slide-out Drawer on Mobile, Sticky Sidebar on Desktop) */}
       <aside
-        className={`lg:w-72 text-slate-100 flex flex-col shrink-0 relative overflow-hidden shadow-xl ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:sticky lg:top-0 lg:h-screen lg:z-20 lg:translate-x-0 text-slate-100 flex flex-col shrink-0 overflow-y-auto shadow-2xl lg:shadow-xl transition-transform duration-300 ease-out ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        } ${
           christmasEnabled
             ? 'bg-gradient-to-b from-[#112c20] via-[#172822] to-[#3f0e13]'
             : 'bg-slate-950'
@@ -195,17 +281,27 @@ export function App() {
         )}
 
         {/* Brand Header */}
-        <div className="p-5 border-b border-white/10 flex items-center gap-3 relative z-10">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9e232a] to-[#681217] border border-amber-300/45 shadow flex items-center justify-center font-extrabold text-amber-300 text-sm a25-float">
-            A25
-          </div>
-          <div className="min-w-0">
-            <div className="font-bold text-sm text-white truncate flex items-center gap-1.5">
-              A25 Google Maps
-              {christmasEnabled && <span className="text-sm a25-swing">🎄</span>}
+        <div className="p-4 lg:p-5 border-b border-white/10 flex items-center justify-between gap-2 relative z-10">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9e232a] to-[#681217] border border-amber-300/45 shadow flex items-center justify-center font-extrabold text-amber-300 text-sm a25-float shrink-0">
+              A25
             </div>
-            <div className="text-[10px] text-amber-200/90 truncate">Cổng đồng bộ sang A25 Hub</div>
+            <div className="min-w-0">
+              <div className="font-bold text-sm text-white truncate flex items-center gap-1.5">
+                A25 Google Maps
+                {christmasEnabled && <span className="text-sm a25-swing">🎄</span>}
+              </div>
+              <div className="text-[10px] text-amber-200/90 truncate">Cổng đồng bộ sang A25 Hub</div>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Đóng menu"
+            className="lg:hidden p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Navigation */}
@@ -217,7 +313,7 @@ export function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => selectTab(item.id)}
                 className={`w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-start gap-2.5 cursor-pointer group a25-jingle-hover ${
                   active
                     ? 'bg-gradient-to-r from-[#8b1e24] to-[#a9262d] text-white shadow-md shadow-black/25 ring-1 ring-amber-300/40'
@@ -271,14 +367,20 @@ export function App() {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setPwdModalOpen(true)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setPwdModalOpen(true);
+              }}
               className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 font-semibold inline-flex items-center justify-center gap-1 text-[11px] transition cursor-pointer"
             >
               <Lock className="w-3 h-3" /> Đổi MK
             </button>
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleLogout();
+              }}
               className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-red-800/80 text-slate-100 font-semibold inline-flex items-center justify-center gap-1 text-[11px] transition cursor-pointer"
             >
               <LogOut className="w-3 h-3" /> Thoát
@@ -292,15 +394,18 @@ export function App() {
         {christmasEnabled && (
           <div className="bg-gradient-to-r from-[#123524] via-[#7c191f] to-[#123524] text-amber-100 shadow-sm">
             <ChristmasLightsGarland enabled={christmasEnabled} />
-            <div className="px-5 pb-2 -mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 a25-swing" />
-                Chúc mừng Giáng sinh & Năm mới 2027 — Hệ thống đồng bộ đánh giá Chuỗi Khách sạn A25
+            <div className="px-3.5 sm:px-5 pb-2 -mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide leading-snug">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 a25-swing shrink-0" />
+                <span className="sm:hidden">Giáng sinh An lành 2026 • A25 Hotel</span>
+                <span className="hidden sm:inline">
+                  Chúc mừng Giáng sinh & Năm mới 2027 — Hệ thống đồng bộ đánh giá Chuỗi Khách sạn A25
+                </span>
               </span>
               <button
                 type="button"
                 onClick={triggerSnowFlurry}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border cursor-pointer a25-jingle-hover ${
+                className={`hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold items-center gap-1.5 border cursor-pointer a25-jingle-hover ${
                   snowBoosted
                     ? 'bg-amber-300/25 border-amber-200/60 text-white'
                     : 'bg-white/10 border-white/20 text-amber-100 hover:bg-white/20'
@@ -313,17 +418,17 @@ export function App() {
           </div>
         )}
 
-        <main key={activeTab} className="flex-1 p-5 lg:p-7 max-w-[1440px] w-full mx-auto a25-page-enter">
+        <main key={activeTab} className="flex-1 p-3.5 sm:p-5 lg:p-7 pb-24 lg:pb-7 max-w-[1440px] w-full mx-auto a25-page-enter">
           {activeTab === 'overview' && (
             <OverviewPage
               userRoles={session.user.roles}
               onNavigate={(tab) => {
                 if (tab === 'ops-logs:audit') {
                   setOpsInitialSubTab('audit');
-                  setActiveTab('ops-logs');
+                  selectTab('ops-logs');
                 } else {
                   setOpsInitialSubTab('scheduler');
-                  setActiveTab(tab as NavTab);
+                  selectTab(tab as NavTab);
                 }
               }}
               christmasEnabled={christmasEnabled}
@@ -341,6 +446,30 @@ export function App() {
           )}
         </main>
       </div>
+
+      {/* Native-feel Mobile Sticky Bottom Tab Bar (< lg) */}
+      <nav
+        aria-label="Điều hướng nhanh di động"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] grid grid-cols-5 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))]"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => selectTab(item.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition cursor-pointer ${
+                active ? 'text-[#8b1e24] font-bold bg-rose-50/80' : 'text-slate-500 font-medium'
+              }`}
+            >
+              <Icon className={`w-4 h-4 ${active ? 'text-[#8b1e24]' : 'text-slate-400'}`} />
+              <span className="text-[10px] leading-tight truncate max-w-full px-0.5">{item.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Change Password Modal */}
       {pwdModalOpen && (

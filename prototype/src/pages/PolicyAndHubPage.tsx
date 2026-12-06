@@ -463,9 +463,9 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Gửi dữ liệu sang A25 Hub & Quy định của Google</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Gửi dữ liệu sang A25 Hub & Quy định của Google</h1>
           <p className="text-xs text-slate-500 mt-1">
             Đẩy đánh giá mới sang A25 Hotel Hub, theo dõi bảng đối chiếu Gửi/Nhận (bấm Thử lại nếu lỗi) và kiểm soát quy định lưu trữ Google
           </p>
@@ -804,7 +804,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full min-w-[680px] text-xs text-left">
             <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3 font-semibold">Thời gian</th>

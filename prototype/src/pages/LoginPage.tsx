@@ -88,11 +88,11 @@ export const LoginPage: React.FC<Props> = ({
       </div>
 
       {/* Main Login Card */}
-      <div className="relative z-10 flex-1 flex items-center justify-center p-4">
-        <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-xl rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.45)] overflow-hidden border border-amber-200/40">
+      <div className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-5">
+        <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.45)] overflow-hidden border border-amber-200/40">
           {/* Left Brand Panel */}
           <div
-            className={`lg:col-span-5 text-white p-8 flex flex-col justify-between space-y-6 relative overflow-hidden ${
+            className={`lg:col-span-5 text-white p-5 sm:p-8 flex flex-col justify-between space-y-3 sm:space-y-6 relative overflow-hidden ${
               christmasEnabled
                 ? 'bg-gradient-to-br from-[#8b1e24] via-[#6e151a] to-[#123524]'
                 : 'bg-gradient-to-br from-[#8b1e24] to-[#560f13]'
@@ -102,7 +102,7 @@ export const LoginPage: React.FC<Props> = ({
             <div className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-300/15 blur-2xl" />
             <div className="pointer-events-none absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-emerald-400/15 blur-2xl" />
 
-            <div className="space-y-4 relative z-10">
+            <div className="space-y-3 sm:space-y-4 relative z-10">
               {christmasEnabled && (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-300/15 border border-amber-300/35 text-amber-200 text-[11px] font-semibold">
                   <Sparkles className="w-3.5 h-3.5 text-amber-300" />
@@ -111,23 +111,23 @@ export const LoginPage: React.FC<Props> = ({
               )}
 
               <div className="inline-flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300/25 to-white/10 border border-amber-300/50 shadow-inner flex items-center justify-center font-extrabold text-amber-300 text-xl tracking-tight">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-300/25 to-white/10 border border-amber-300/50 shadow-inner flex items-center justify-center font-extrabold text-amber-300 text-lg sm:text-xl tracking-tight shrink-0">
                   A25
                 </div>
                 <div>
-                  <div className="font-bold text-xl leading-tight tracking-tight">A25 Google Maps</div>
+                  <div className="font-bold text-lg sm:text-xl leading-tight tracking-tight">A25 Google Maps</div>
                   <div className="text-xs text-amber-200/90">Cổng đồng bộ đánh giá → A25 Hub</div>
                 </div>
               </div>
 
-              <p className="text-xs text-rose-50/90 leading-relaxed">
+              <p className="text-xs text-rose-50/90 leading-relaxed hidden sm:block">
                 Hệ thống kết nối chính thức giúp tự động thu thập đánh giá khách hàng trên{' '}
                 <strong>Google Maps của 67+ khách sạn A25</strong> và đồng bộ an toàn sang{' '}
                 <strong>A25 Hotel Hub</strong>.
               </p>
             </div>
 
-            <div className="space-y-2.5 text-[11px] text-rose-100/85 border-t border-white/15 pt-4 relative z-10">
+            <div className="hidden sm:block space-y-2.5 text-[11px] text-rose-100/85 border-t border-white/15 pt-4 relative z-10">
               <div className="flex items-center gap-1.5 font-semibold text-amber-200">
                 <ShieldCheck className="w-4 h-4" /> Phân công rõ ràng giữa các phòng ban
               </div>
@@ -147,9 +147,9 @@ export const LoginPage: React.FC<Props> = ({
           </div>
 
           {/* Right Login Form */}
-          <div className="lg:col-span-7 p-8 space-y-5 bg-gradient-to-b from-white to-[#fdfbf7]">
+          <div className="lg:col-span-7 p-5 sm:p-8 space-y-4 sm:space-y-5 bg-gradient-to-b from-white to-[#fdfbf7]">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 Đăng nhập hệ thống đồng bộ A25
               </h1>
               <p className="text-xs text-slate-500 mt-1">

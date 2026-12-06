@@ -233,9 +233,9 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Lịch chạy tự động, Lịch sử & Quản lý tài khoản</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Lịch chạy tự động, Lịch sử & Quản lý tài khoản</h1>
           <p className="text-xs text-slate-500 mt-1">
             Hẹn giờ tự động lấy đánh giá hằng ngày, tra cứu lịch sử hoạt động và cấp/khóa tài khoản cho nhân sự các phòng ban
           </p>
@@ -479,10 +479,39 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels, initi
               value={auditSearch}
               onChange={(e) => setAuditSearch(e.target.value)}
               placeholder="Lọc theo người thao tác, hành động..."
-              className="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white w-60 focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
+              className="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
             />
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile Audit Cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {paginatedAuditLogs.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400">Không có nhật ký thao tác nào phù hợp.</div>
+            ) : (
+              paginatedAuditLogs.map((log) => (
+                <div key={log.id} className="p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 truncate">{log.actorName}</span>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        log.status === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {log.status}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-800 break-all">{log.action}</span>
+                    <span className="text-slate-400">{formatDateVn(log.createdAt)}</span>
+                  </div>
+                  <div className="font-mono text-[10px] text-slate-500 break-all">
+                    {log.entityType}:{log.entityId} {log.actorRoleSnapshot ? `• ${log.actorRoleSnapshot}` : ''}
+                  </div>
+                  {log.errorDetail && <div className="text-[10px] text-red-600">{log.errorDetail}</div>}
+                </div>
+              ))
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
                 <tr>
