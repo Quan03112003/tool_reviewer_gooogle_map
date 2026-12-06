@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, ShieldCheck, Snowflake, Sparkles } from 'lucide-react';
 import { apiFetch, setAuthToken, type AuthSessionPayload } from '../api';
 import { notify } from '../components/ToastContainer';
-import { ChristmasLightsGarland, ChristmasSnowfall } from '../components/ChristmasAtmosphere';
+import { ChristmasClickSparkles, ChristmasLightsGarland, ChristmasSnowfall } from '../components/ChristmasAtmosphere';
 
 interface DemoAccountHint {
   email: string;
@@ -70,6 +70,7 @@ export const LoginPage: React.FC<Props> = ({
       }`}
     >
       <ChristmasSnowfall enabled={christmasEnabled} darkBackdrop />
+      <ChristmasClickSparkles enabled={christmasEnabled} />
 
       {/* Top Fairy Lights + Theme Toggle */}
       <div className="relative z-10 w-full">

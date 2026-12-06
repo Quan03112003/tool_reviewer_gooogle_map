@@ -35,20 +35,26 @@ body {
   background: rgba(139, 30, 36, 0.55);
 }
 
-/* Luxury Christmas snowfall animation */
+/* Luxury Christmas snowfall animation with natural swaying drift */
 @keyframes a25-snow-fall {
   0% {
     transform: translate3d(0, -10vh, 0) rotate(0deg);
     opacity: 0;
   }
-  10% {
-    opacity: var(--flake-opacity, 0.65);
+  8% {
+    opacity: var(--flake-opacity, 0.85);
   }
-  90% {
-    opacity: var(--flake-opacity, 0.65);
+  33% {
+    transform: translate3d(calc(var(--flake-drift, 36px) * 0.65), 32vh, 0) rotate(120deg);
+  }
+  66% {
+    transform: translate3d(calc(var(--flake-drift, 36px) * -0.45), 68vh, 0) rotate(240deg);
+  }
+  92% {
+    opacity: var(--flake-opacity, 0.85);
   }
   100% {
-    transform: translate3d(var(--flake-drift, 32px), 108vh, 0) rotate(360deg);
+    transform: translate3d(var(--flake-drift, 36px), 108vh, 0) rotate(360deg);
     opacity: 0;
   }
 }
@@ -56,12 +62,45 @@ body {
 @keyframes a25-bulb-twinkle {
   0%, 100% {
     opacity: 0.55;
+    transform: scale(0.92);
     filter: drop-shadow(0 0 2px currentColor);
   }
   50% {
     opacity: 1;
-    filter: drop-shadow(0 0 7px currentColor);
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 8px currentColor);
   }
+}
+
+@keyframes a25-ornament-swing {
+  0%, 100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes a25-sparkle-burst {
+  0% {
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate3d(var(--sx, 24px), var(--sy, -24px), 0) scale(1.15) rotate(160deg);
+    opacity: 0;
+  }
+}
+
+@keyframes a25-icon-jingle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-14deg) scale(1.15); }
+  45% { transform: rotate(12deg) scale(1.15); }
+  70% { transform: rotate(-7deg) scale(1.08); }
+  85% { transform: rotate(5deg) scale(1.04); }
 }
 
 .a25-snowflake {
@@ -76,7 +115,54 @@ body {
 }
 
 .a25-bulb {
-  animation: a25-bulb-twinkle 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: a25-bulb-twinkle 2.2s ease-in-out infinite;
+}
+
+.a25-swing {
+  display: inline-block;
+  transform-origin: top center;
+  animation: a25-ornament-swing 3.2s ease-in-out infinite;
+}
+
+.a25-click-sparkle {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+  z-index: 9999;
+  will-change: transform, opacity;
+  animation: a25-sparkle-burst 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tactile micro-animations for all buttons & icons across the app */
+button:not(:disabled) {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+button:not(:disabled) svg {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button:not(:disabled):hover svg {
+  transform: scale(1.15) rotate(-5deg);
+}
+
+button:not(:disabled):active svg {
+  transform: scale(0.92) rotate(8deg);
+}
+
+.a25-jingle-hover:hover svg,
+.a25-jingle-hover:hover .a25-jingle-target {
+  animation: a25-icon-jingle 0.55s ease-in-out;
+}
+
+.a25-spin-hover:hover svg {
+  transform: rotate(180deg) scale(1.12) !important;
 }
 
 /* Smooth modern dashboard & page motion animations */
@@ -172,6 +258,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .a25-snowflake,
   .a25-bulb,
+  .a25-swing,
+  .a25-click-sparkle,
   .a25-page-enter,
   .a25-fade-up,
   .a25-float,
