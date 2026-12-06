@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const CHRISTMAS_STORAGE_KEY = 'a25_christmas_theme_enabled';
 
@@ -20,94 +20,169 @@ export function saveChristmasEnabled(enabled: boolean): void {
   }
 }
 
-interface FlakeSpec {
-  id: number;
-  leftPct: number;
-  sizePx: number;
-  durationSec: number;
-  delaySec: number;
-  driftPx: number;
+interface CanvasFlake {
+  x: number;
+  y: number;
+  radius: number;
+  speedY: number;
+  speedX: number;
+  swayAmp: number;
+  swayFreq: number;
+  phase: number;
+  rotation: number;
+  rotSpeed: number;
   opacity: number;
-  glyph: string;
-  colorClass: string;
+  isCrystal: boolean;
+  tint: string;
+}
+
+function drawSnowCrystal(
+  ctx: CanvasRenderingContext2D,
+  r: number,
+  strokeStyle: string,
+  shadowColor: string
+) {
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = Math.max(1.2, r * 0.17);
+  ctx.lineCap = 'round';
+  ctx.shadowColor = shadowColor;
+  ctx.shadowBlur = 4;
+
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(cos * r, sin * r);
+    // Tiny crystal side branches
+    const bx = cos * r * 0.6;
+    const by = sin * r * 0.6;
+    const br = r * 0.3;
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(angle + 0.65) * br, by + Math.sin(angle + 0.65) * br);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(angle - 0.65) * br, by + Math.sin(angle - 0.65) * br);
+    ctx.stroke();
+  }
 }
 
 /**
- * Vivid, multi-depth, pointer-events-none Christmas snowfall overlay.
- * Clearly visible across both dark sidebars/backdrops and warm cream dashboard surfaces.
+ * 60fps HTML5 Canvas Christmas snowfall overlay.
+ * - Draws crisp 6-pointed snowflake crystals + soft glowing snowballs across the full screen.
+ * - Immune to Windows prefers-reduced-motion CSS freezing or missing Unicode font glyphs.
+ * - Strictly pointer-events-none and controlled directly by the user's BẬT/TẮT toggle.
  */
 export const ChristmasSnowfall: React.FC<{
   enabled: boolean;
   darkBackdrop?: boolean;
   boosted?: boolean;
 }> = ({ enabled, darkBackdrop = false, boosted = false }) => {
-  const flakes = useMemo<FlakeSpec[]>(() => {
-    const glyphs = ['❄', '❅', '❆', '✦', '•'];
-    const lightPalette = [
-      'text-sky-400 drop-shadow-[0_1px_3px_rgba(14,165,233,0.45)]',
-      'text-white drop-shadow-[0_1px_4px_rgba(15,23,42,0.35)]',
-      'text-amber-400 drop-shadow-[0_1px_3px_rgba(217,119,6,0.45)]',
-      'text-rose-400 drop-shadow-[0_1px_3px_rgba(139,30,36,0.35)]',
-      'text-cyan-400 drop-shadow-[0_1px_3px_rgba(6,182,212,0.4)]',
-    ];
-    const darkPalette = [
-      'text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]',
-      'text-sky-200 drop-shadow-[0_0_6px_rgba(186,230,253,0.65)]',
-      'text-amber-200 drop-shadow-[0_0_6px_rgba(253,230,138,0.7)]',
-      'text-rose-200 drop-shadow-[0_0_5px_rgba(254,205,211,0.55)]',
-    ];
-    const count = boosted ? 72 : 46;
-    return Array.from({ length: count }, (_, idx) => {
-      const seed = (idx * 37 + 13) % 100;
-      const seed2 = (idx * 53 + 29) % 100;
-      const layer = idx % 3; // 0 = foreground, 1 = mid, 2 = background
-      const sizePx = layer === 0 ? 18 + (seed % 7) : layer === 1 ? 13 + (seed % 5) : 9 + (seed % 4);
-      const baseDuration = layer === 0 ? 7.5 : layer === 1 ? 10.5 : 13.5;
-      const durationSec = (baseDuration + (seed % 6)) * (boosted ? 0.65 : 1);
-      const palette = darkBackdrop ? darkPalette : lightPalette;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const lightTints = ['#38bdf8', '#0ea5e9', '#60a5fa', '#ffffff', '#f59e0b'];
+    const darkTints = ['#ffffff', '#e0f2fe', '#bae6fd', '#fde68a', '#fecdd3'];
+    const palette = darkBackdrop ? darkTints : lightTints;
+
+    const count = boosted ? 120 : 68;
+    const flakes: CanvasFlake[] = Array.from({ length: count }, (_, idx) => {
+      const isCrystal = idx % 3 !== 2;
+      const radius = isCrystal ? 5 + Math.random() * 6.5 : 2.2 + Math.random() * 3.8;
       return {
-        id: idx,
-        leftPct: (idx * (98 / count) + (seed % 5)) % 98,
-        sizePx,
-        durationSec,
-        delaySec: -((seed2 % 20) * 0.7),
-        driftPx: (idx % 2 === 0 ? 1 : -1) * (26 + (seed % 42)),
-        opacity: darkBackdrop
-          ? layer === 0
-            ? 0.92
-            : 0.65 + (seed % 25) / 100
-          : layer === 0
-            ? 0.88
-            : 0.58 + (seed % 28) / 100,
-        glyph: glyphs[idx % glyphs.length],
-        colorClass: palette[idx % palette.length],
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius,
+        speedY: (boosted ? 1.15 : 0.65) + Math.random() * (boosted ? 1.85 : 1.25),
+        speedX: (Math.random() - 0.5) * 0.45,
+        swayAmp: 0.4 + Math.random() * 0.9,
+        swayFreq: 0.008 + Math.random() * 0.015,
+        phase: Math.random() * Math.PI * 2,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.025,
+        opacity: darkBackdrop ? 0.55 + Math.random() * 0.42 : 0.48 + Math.random() * 0.44,
+        isCrystal,
+        tint: palette[idx % palette.length],
       };
     });
-  }, [darkBackdrop, boosted]);
+
+    let rafId = 0;
+    let tick = 0;
+    const shadowColor = darkBackdrop ? 'rgba(255,255,255,0.55)' : 'rgba(15, 23, 42, 0.28)';
+
+    const render = () => {
+      tick++;
+      ctx.clearRect(0, 0, width, height);
+
+      for (const f of flakes) {
+        f.y += f.speedY;
+        f.x += f.speedX + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
+        f.rotation += f.rotSpeed;
+
+        if (f.y > height + 20) {
+          f.y = -16;
+          f.x = Math.random() * width;
+        }
+        if (f.x > width + 20) f.x = -16;
+        if (f.x < -20) f.x = width + 16;
+
+        ctx.save();
+        ctx.globalAlpha = f.opacity;
+        ctx.translate(f.x, f.y);
+        if (f.isCrystal) {
+          ctx.rotate(f.rotation);
+          drawSnowCrystal(ctx, f.radius, f.tint, shadowColor);
+        } else {
+          ctx.shadowColor = shadowColor;
+          ctx.shadowBlur = 4;
+          ctx.fillStyle = f.tint;
+          ctx.beginPath();
+          ctx.arc(0, 0, f.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      rafId = window.requestAnimationFrame(render);
+    };
+
+    rafId = window.requestAnimationFrame(render);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [enabled, darkBackdrop, boosted]);
 
   if (!enabled) return null;
 
   return (
-    <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-40">
-      {flakes.map((f) => (
-        <span
-          key={f.id}
-          className={`a25-snowflake ${f.colorClass}`}
-          style={
-            {
-              left: `${f.leftPct}%`,
-              fontSize: `${f.sizePx}px`,
-              animationDuration: `${f.durationSec}s`,
-              animationDelay: `${f.delaySec}s`,
-              '--flake-drift': `${f.driftPx}px`,
-              '--flake-opacity': f.opacity,
-            } as React.CSSProperties
-          }
-        >
-          {f.glyph}
-        </span>
-      ))}
-    </div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 pointer-events-none z-[9990]"
+    />
   );
 };
 
@@ -125,7 +200,7 @@ interface SparkleParticle {
 /**
  * Interactive festive click-sparkle / snow burst:
  * Whenever the user clicks a button or interactive element in Christmas mode,
- * 6 gentle snow/gold sparkles pop outward from the click point without blocking clicks.
+ * festive snow/gold sparkles pop outward from the cursor without blocking clicks.
  */
 export const ChristmasClickSparkles: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   const [particles, setParticles] = useState<SparkleParticle[]>([]);
@@ -134,28 +209,28 @@ export const ChristmasClickSparkles: React.FC<{ enabled: boolean }> = ({ enabled
   useEffect(() => {
     if (!enabled) return;
     const glyphs = ['❄', '✦', '✨', '❅', '★'];
-    const colors = ['#f59e0b', '#e11d48', '#38bdf8', '#10b981', '#d4a646'];
+    const colors = ['#f59e0b', '#e11d48', '#0ea5e9', '#10b981', '#d4a646'];
 
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       const isInteractive = Boolean(target?.closest('button, a, [role="button"], summary'));
-      const count = isInteractive ? 7 : 4;
+      const count = isInteractive ? 8 : 5;
       const batch: SparkleParticle[] = [];
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-        const dist = (isInteractive ? 26 : 18) + Math.random() * 24;
+        const dist = (isInteractive ? 30 : 20) + Math.random() * 26;
         batch.push({
           id: nextIdRef.current++,
           x: e.clientX,
           y: e.clientY,
           dx: Math.round(Math.cos(angle) * dist),
-          dy: Math.round(Math.sin(angle) * dist - 8),
+          dy: Math.round(Math.sin(angle) * dist - 10),
           glyph: glyphs[(nextIdRef.current + i) % glyphs.length],
           color: colors[(nextIdRef.current + i) % colors.length],
-          size: isInteractive ? 12 + (i % 3) * 3 : 10 + (i % 2) * 3,
+          size: isInteractive ? 14 + (i % 3) * 3 : 11 + (i % 2) * 3,
         });
       }
-      setParticles((prev) => [...prev.slice(-36), ...batch]);
+      setParticles((prev) => [...prev.slice(-40), ...batch]);
       const ids = new Set(batch.map((p) => p.id));
       window.setTimeout(() => {
         setParticles((prev) => prev.filter((p) => !ids.has(p.id)));

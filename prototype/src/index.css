@@ -255,16 +255,5 @@ button:not(:disabled):active svg {
   animation: a25-shimmer-slide 6.5s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .a25-snowflake,
-  .a25-bulb,
-  .a25-swing,
-  .a25-click-sparkle,
-  .a25-page-enter,
-  .a25-fade-up,
-  .a25-float,
-  .a25-pulse-live,
-  .a25-festive-shimmer::after {
-    animation: none !important;
-  }
-}
+/* Note: Christmas & motion effects have an explicit 1-click ON/OFF toggle in the UI,
+   so we do not kill them via prefers-reduced-motion (which is often ON by default on Windows RDP/Performance mode). */
