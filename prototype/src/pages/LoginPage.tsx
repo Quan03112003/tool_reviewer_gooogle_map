@@ -31,8 +31,7 @@ export const LoginPage: React.FC<Props> = ({
   const [defaultPwdHint, setDefaultPwdHint] = useState('');
 
   useEffect(() => {
-    fetch('/api/auth/demo-accounts')
-      .then((r) => (r.ok ? r.json() : null))
+    apiFetch<{ accounts?: DemoAccountHint[]; defaultPasswordHint?: string }>('/api/auth/demo-accounts')
       .then((data) => {
         if (data?.accounts) {
           setDemoAccounts(data.accounts);
