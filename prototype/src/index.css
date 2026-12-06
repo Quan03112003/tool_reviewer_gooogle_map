@@ -2,10 +2,86 @@
 
 :root {
   --a25-primary: #8b1e24;
-  --a25-primary-dark: #6c1419;
-  --a25-gold: #c89b3c;
+  --a25-primary-dark: #5f1116;
+  --a25-pine: #123524;
+  --a25-gold: #d4a646;
+  --a25-cream: #fcfaf5;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: var(--a25-cream);
+  color: #0f172a;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 30, 36, 0.55);
+}
+
+/* Luxury Christmas snowfall animation */
+@keyframes a25-snow-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-opacity, 0.65);
+  }
+  90% {
+    opacity: var(--flake-opacity, 0.65);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 32px), 108vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes a25-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.55;
+    filter: drop-shadow(0 0 2px currentColor);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px currentColor);
+  }
+}
+
+.a25-snowflake {
+  position: fixed;
+  top: -8vh;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  animation-name: a25-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.a25-bulb {
+  animation: a25-bulb-twinkle 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a25-snowflake,
+  .a25-bulb {
+    animation: none !important;
+  }
 }

@@ -406,10 +406,10 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Danh sách chi nhánh A25 & Liên kết Google Maps</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Danh sách chi nhánh A25 & Liên kết Google Maps</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Quản lý danh sách 67+ khách sạn, lấy tự động từ A25 Hub, xuất file Excel (CSV) gửi CSKH rà soát và bấm lấy đánh giá Google
           </p>
         </div>
@@ -418,7 +418,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
           <button
             type="button"
             onClick={() => loadData(false)}
-            className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Làm mới
           </button>
@@ -427,28 +427,28 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
               <button
                 type="button"
                 onClick={handleExportMappingCsv}
-                className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Tải danh sách (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => setCsvModalOpen(true)}
-                className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
               >
                 <Upload className="w-3.5 h-3.5" /> Nạp từ file CSV
               </button>
               <button
                 type="button"
                 onClick={() => setHubModalOpen(true)}
-                className="px-3 py-2 rounded-lg border border-blue-300 bg-blue-50 text-blue-800 text-xs font-semibold hover:bg-blue-100 inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-semibold hover:bg-blue-100 transition inline-flex items-center gap-1.5"
               >
                 <CloudDownload className="w-3.5 h-3.5" /> Lấy DS từ A25 Hub
               </button>
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 shadow-2xs transition inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" /> Thêm chi nhánh
               </button>
@@ -458,7 +458,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                     type="button"
                     disabled={busyId !== null}
                     onClick={handleReloadFromDb}
-                    className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 disabled:opacity-50 inline-flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 disabled:opacity-50 transition inline-flex items-center gap-1.5"
                     title="Tải lại trực tiếp dữ liệu từ PostgreSQL (sau khi bạn sửa/xóa tay trong DBeaver)"
                   >
                     <Database className="w-3.5 h-3.5" /> Đọc lại từ SQL
@@ -467,7 +467,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                     type="button"
                     disabled={busyId !== null || hotels.length === 0}
                     onClick={handleClearAllHotels}
-                    className="px-3 py-2 rounded-lg border border-red-300 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 inline-flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 transition inline-flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Xóa sạch chi nhánh
                   </button>
@@ -477,7 +477,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                 type="button"
                 disabled={busyId !== null || hotels.length === 0}
                 onClick={handleBatchSync}
-                className="px-3 py-2 rounded-lg bg-[#8b1e24] text-white text-xs font-semibold hover:bg-[#6c1419] disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#8b1e24] text-white text-xs font-semibold hover:bg-[#6c1419] disabled:opacity-50 shadow-sm transition inline-flex items-center gap-1.5"
               >
                 <Layers className="w-3.5 h-3.5" />
                 {busyId === 'batch'
@@ -492,20 +492,20 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center gap-3 text-xs">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 flex flex-wrap items-center gap-3 text-xs">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm mã A25, tên cơ sở, Hub ID, Google Location ID..."
-            className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg"
+            className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
           />
         </div>
         <select
           value={regionFilter}
           onChange={(e) => setRegionFilter(e.target.value)}
-          className="px-3 py-1.5 border border-slate-300 rounded-lg bg-white"
+          className="px-3.5 py-2 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
         >
           <option value="">Tất cả khu vực ({hotels.length})</option>
           {regions.map((r) => (
@@ -518,7 +518,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
           <button
             type="button"
             onClick={() => setSelectedIds([])}
-            className="text-slate-500 hover:text-slate-800 underline"
+            className="text-[#8b1e24] font-semibold hover:underline"
           >
             Bỏ chọn ({selectedIds.length})
           </button>
@@ -526,12 +526,12 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <thead className="bg-gradient-to-r from-slate-50 to-[#fcfaf5] text-slate-600 border-b border-slate-200">
               <tr>
-                <th className="px-3 py-2.5 w-8">
+                <th className="px-3 py-3 w-8">
                   <input
                     type="checkbox"
                     checked={filteredHotels.length > 0 && selectedIds.length === filteredHotels.length}
@@ -540,12 +540,12 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                     }
                   />
                 </th>
-                <th className="px-3 py-2.5">Mã A25 / Tên cơ sở</th>
-                <th className="px-3 py-2.5">Liên kết A25 Hub</th>
-                <th className="px-3 py-2.5">{isAdmin ? 'Google Account & Location ID' : 'Trạng thái Google Maps'}</th>
-                {isAdmin && <th className="px-3 py-2.5">Tọa độ (Lat/Lng)</th>}
-                <th className="px-3 py-2.5">Đồng bộ gần nhất</th>
-                <th className="px-3 py-2.5 text-right">Thao tác</th>
+                <th className="px-3 py-3 font-semibold">Mã A25 / Tên cơ sở</th>
+                <th className="px-3 py-3 font-semibold">Liên kết A25 Hub</th>
+                <th className="px-3 py-3 font-semibold">{isAdmin ? 'Google Account & Location ID' : 'Trạng thái Google Maps'}</th>
+                {isAdmin && <th className="px-3 py-3 font-semibold">Tọa độ (Lat/Lng)</th>}
+                <th className="px-3 py-3 font-semibold">Đồng bộ gần nhất</th>
+                <th className="px-3 py-3 font-semibold text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -567,7 +567,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
                 </tr>
               ) : (
                 filteredHotels.map((h) => (
-                  <tr key={h.id} className="hover:bg-slate-50/70">
+                  <tr key={h.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-3 py-2.5">
                       <input
                         type="checkbox"
@@ -695,7 +695,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
 
       {/* Add / Edit Hotel Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900">
@@ -855,7 +855,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
 
       {/* Sync Branches from A25 Hub Modal */}
       {hubModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900">Đồng bộ danh mục chi nhánh từ A25 Hub</h3>
@@ -921,7 +921,7 @@ export const BranchesMappingPage: React.FC<Props> = ({ userRoles }) => {
       )}
       {/* CSV Mapping Import Modal */}
       {csvModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900">Nhập hàng loạt CSV Mapping chi nhánh (BA Phụ lục 1A/1C)</h3>

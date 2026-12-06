@@ -456,17 +456,17 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Gửi dữ liệu sang A25 Hub & Quy định của Google</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Gửi dữ liệu sang A25 Hub & Quy định của Google</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Đẩy đánh giá mới sang A25 Hotel Hub, theo dõi bảng đối chiếu Gửi/Nhận (bấm Thử lại nếu lỗi) và kiểm soát quy định lưu trữ Google
           </p>
         </div>
         <button
           type="button"
           onClick={() => loadAll(false)}
-          className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Làm mới
         </button>
@@ -475,7 +475,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
       {isAdmin ? (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           {/* LEFT: GOOGLE POLICY GATE (ADMIN ONLY) */}
-          <form onSubmit={handleSavePolicy} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <form onSubmit={handleSavePolicy} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
               {pForm.allowLongTermStorage ? (
@@ -595,7 +595,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
         </form>
 
         {/* RIGHT: A25 HUB 2-WAY CONFIG */}
-        <form onSubmit={handleSaveHub} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <form onSubmit={handleSaveHub} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
               <Send className="w-4 h-4 text-[#8b1e24]" />
@@ -740,7 +740,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
         </div>
       ) : (
         /* SIMPLE OPERATOR/AUDITOR ACTION CARD (NO SQL/API/SECRET JARGON) */
-        <div className="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
               <Send className="w-4 h-4 text-[#8b1e24]" />
@@ -783,29 +783,29 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
       )}
 
       {/* PERSISTED HUB DELIVERY RECONCILIATION TABLE */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] flex items-center justify-between">
           <div>
             <h2 className="font-bold text-sm text-slate-900">
               {isAdmin
                 ? 'Nhật ký đối soát & gửi lại A25 Hub (hub_delivery_logs — lưu bền vững PostgreSQL)'
                 : 'Lịch sử gửi đánh giá sang A25 Hotel Hub'}
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 mt-0.5">
               Theo dõi chính xác số lượng Gửi / Hub xác nhận / Lỗi và bấm Thử lại nếu có lượt bị lỗi.
             </p>
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
               <tr>
-                <th className="px-4 py-2.5">Thời gian</th>
-                <th className="px-4 py-2.5">Sự kiện / Đích</th>
-                <th className="px-4 py-2.5">Đối soát (Gửi / Nhận / Lỗi)</th>
-                <th className="px-4 py-2.5">HTTP / Retry</th>
-                <th className="px-4 py-2.5">Trạng thái</th>
-                <th className="px-4 py-2.5 text-right">Hành động</th>
+                <th className="px-4 py-3 font-semibold">Thời gian</th>
+                <th className="px-4 py-3 font-semibold">Sự kiện / Đích</th>
+                <th className="px-4 py-3 font-semibold">Đối soát (Gửi / Nhận / Lỗi)</th>
+                <th className="px-4 py-3 font-semibold">HTTP / Retry</th>
+                <th className="px-4 py-3 font-semibold">Trạng thái</th>
+                <th className="px-4 py-3 font-semibold text-right">Hành động</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -817,7 +817,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
                 </tr>
               ) : (
                 deliveries.map((d) => (
-                  <tr key={d.id} className="hover:bg-slate-50/70">
+                  <tr key={d.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-4 py-2.5 whitespace-nowrap text-slate-600">{formatDateVn(d.sentAt)}</td>
                     <td className="px-4 py-2.5">
                       <div className="font-semibold text-slate-800">{d.eventType}</div>
@@ -870,7 +870,7 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
 
       {/* F06 PROGRAMMATIC METRICS (Hidden for non-admins while locked) */}
       {(isAdmin || policy?.allowHistoricalMetrics) && (
-      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-[#8b1e24]" />
@@ -927,8 +927,8 @@ export const PolicyAndHubPage: React.FC<Props> = ({ userRoles }) => {
 
       {/* COLLAPSIBLE TECHNICAL SETTINGS FOR IT ONLY (Alert Webhook + Pub/Sub + JSON Contract) */}
       {isAdmin && (
-      <details className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
-        <summary className="px-5 py-3.5 cursor-pointer font-bold text-xs text-slate-800 hover:bg-slate-100 transition flex items-center justify-between">
+      <details className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <summary className="px-5 py-3.5 cursor-pointer font-bold text-xs text-slate-800 bg-gradient-to-r from-slate-50 to-[#fcfaf5] hover:bg-slate-100/70 transition flex items-center justify-between">
           <span>Cài đặt kỹ thuật nâng cao (Dành riêng cho Phòng CNTT: Webhook cảnh báo, Google Pub/Sub & Mẫu JSON gửi đội Hub)</span>
           <span className="text-[11px] font-normal text-slate-500">Bấm để mở rộng</span>
         </summary>

@@ -184,24 +184,24 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Lịch chạy tự động, Lịch sử & Quản lý tài khoản</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Lịch chạy tự động, Lịch sử & Quản lý tài khoản</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Hẹn giờ tự động lấy đánh giá hằng ngày, tra cứu lịch sử hoạt động và cấp/khóa tài khoản cho nhân sự các phòng ban
           </p>
         </div>
         <button
           type="button"
           onClick={() => loadAll(false)}
-          className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Làm mới
         </button>
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 text-xs">
+      <div className="flex flex-wrap gap-2 pb-1 text-xs">
         {[
           { id: 'scheduler', label: '1. Hẹn giờ chạy tự động', icon: Clock },
           { id: 'sync-raw', label: `2. Lịch sử lấy đánh giá (${syncJobs.length})`, icon: Code2 },
@@ -215,8 +215,10 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id as typeof subTab)}
-              className={`px-3 py-2 rounded-lg font-semibold inline-flex items-center gap-1.5 transition ${
-                active ? 'bg-[#8b1e24] text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              className={`px-3.5 py-2.5 rounded-xl font-semibold inline-flex items-center gap-1.5 transition ${
+                active
+                  ? 'bg-[#8b1e24] text-white shadow-sm'
+                  : 'bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -229,7 +231,7 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
       {/* TAB 1: SCHEDULER */}
       {subTab === 'scheduler' && (
         <div className="max-w-2xl">
-          <form onSubmit={handleSaveScheduler} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 text-xs">
+          <form onSubmit={handleSaveScheduler} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#8b1e24]" /> Lịch chạy đồng bộ định kỳ (Cron Scheduler)
@@ -304,24 +306,24 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
       {/* TAB 2: SYNC JOBS & RAW JSON PAYLOADS */}
       {subTab === 'sync-raw' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 font-bold text-sm text-slate-900">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] font-bold text-sm text-slate-900">
               Lịch sử đồng bộ Google Business Profile (sync_jobs)
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-2">Thời điểm</th>
-                    <th className="px-4 py-2">Chi nhánh / Location</th>
-                    <th className="px-4 py-2">API Method / Trigger</th>
-                    <th className="px-4 py-2">Kéo / Mới / Sửa</th>
-                    <th className="px-4 py-2">Trạng thái</th>
+                    <th className="px-4 py-3 font-semibold">Thời điểm</th>
+                    <th className="px-4 py-3 font-semibold">Chi nhánh / Location</th>
+                    <th className="px-4 py-3 font-semibold">API Method / Trigger</th>
+                    <th className="px-4 py-3 font-semibold">Kéo / Mới / Sửa</th>
+                    <th className="px-4 py-3 font-semibold">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {syncJobs.map((j) => (
-                    <tr key={j.id}>
+                    <tr key={j.id} className="hover:bg-rose-50/25 transition-colors">
                       <td className="px-4 py-2 whitespace-nowrap text-slate-600">{formatDateVn(j.startedAt)}</td>
                       <td className="px-4 py-2">
                         <span className="font-mono font-semibold text-[#8b1e24] mr-1">{j.hotelCode || ''}</span>
@@ -343,8 +345,8 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
           </div>
 
           {isAdmin && (
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] flex items-center justify-between">
               <div className="font-bold text-sm text-slate-900">
                 Tầng 1: Nguyên văn Google API Payload (raw_review_payloads — Chỉ hiện với Admin)
               </div>
@@ -377,31 +379,31 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
 
       {/* TAB 3: IMMUTABLE TECHNICAL AUDIT LOGS */}
       {subTab === 'audit' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5]">
             <div className="font-bold text-sm text-slate-900">
               {isAdmin
                 ? 'Nhật ký kỹ thuật bất biến (audit_logs — trigger PostgreSQL cấm UPDATE/DELETE)'
                 : 'Nhật ký hoạt động hệ thống (Lưu lịch sử thao tác, không thể chỉnh sửa)'}
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-slate-500 mt-0.5">
               Ghi nhận đầy đủ thời gian, người thực hiện, hành động và kết quả để phục vụ đối chiếu minh bạch.
             </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="px-4 py-2">Thời gian</th>
-                  <th className="px-4 py-2">Người thao tác</th>
-                  <th className="px-4 py-2">Hành động</th>
-                  <th className="px-4 py-2">Đối tượng</th>
-                  <th className="px-4 py-2">Trạng thái</th>
+                  <th className="px-4 py-3 font-semibold">Thời gian</th>
+                  <th className="px-4 py-3 font-semibold">Người thao tác</th>
+                  <th className="px-4 py-3 font-semibold">Hành động</th>
+                  <th className="px-4 py-3 font-semibold">Đối tượng</th>
+                  <th className="px-4 py-3 font-semibold">Trạng thái</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {auditLogs.map((log) => (
-                  <tr key={log.id}>
+                  <tr key={log.id} className="hover:bg-rose-50/25 transition-colors">
                     <td className="px-4 py-2 whitespace-nowrap text-slate-500">{formatDateVn(log.createdAt)}</td>
                     <td className="px-4 py-2">
                       <div className="font-semibold text-slate-800">{log.actorName}</div>
@@ -428,7 +430,7 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
       {/* TAB 4: PCNTT USERS (3 TECHNICAL ROLES) */}
       {subTab === 'users' && isAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <form onSubmit={handleCreateUser} className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 space-y-3 text-xs h-fit">
+          <form onSubmit={handleCreateUser} className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3 text-xs h-fit">
             <div className="font-bold text-sm text-slate-900 flex items-center gap-1.5 border-b border-slate-100 pb-2.5">
               <Plus className="w-4 h-4 text-[#8b1e24]" /> Tạo tài khoản PCNTT mới
             </div>
@@ -485,23 +487,23 @@ export const OpsLogsUsersPage: React.FC<Props> = ({ userRoles, roleLabels }) => 
             </button>
           </form>
 
-          <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 font-bold text-sm text-slate-900">
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] font-bold text-sm text-slate-900">
               Danh sách tài khoản vận hành Connector ({users.length})
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-2">Nhân sự</th>
-                    <th className="px-4 py-2">Vai trò RBAC</th>
-                    <th className="px-4 py-2">Trạng thái</th>
-                    <th className="px-4 py-2 text-right">Thao tác</th>
+                    <th className="px-4 py-3 font-semibold">Nhân sự</th>
+                    <th className="px-4 py-3 font-semibold">Vai trò RBAC</th>
+                    <th className="px-4 py-3 font-semibold">Trạng thái</th>
+                    <th className="px-4 py-3 font-semibold text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {users.map((u) => (
-                    <tr key={u.id}>
+                    <tr key={u.id} className="hover:bg-rose-50/25 transition-colors">
                       <td className="px-4 py-2.5">
                         <div className="font-semibold text-slate-900">{u.fullName}</div>
                         <div className="font-mono text-[11px] text-slate-500">{u.email}</div>

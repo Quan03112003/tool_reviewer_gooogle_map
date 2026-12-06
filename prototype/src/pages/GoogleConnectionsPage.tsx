@@ -150,17 +150,17 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Tài khoản Google Maps (Quản lý hồ sơ khách sạn)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Tài khoản Google Maps (Quản lý hồ sơ khách sạn)</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Kết nối các tài khoản Gmail đang quản lý Google Maps của các cơ sở A25 — không cần chia sẻ mật khẩu giữa các chi nhánh
           </p>
         </div>
         <button
           type="button"
           onClick={() => loadData(false)}
-          className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Cập nhật
         </button>
@@ -168,13 +168,13 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
 
       {/* Collapsible Shared Google Cloud Project OAuth Form (STRICTLY SYSTEM_ADMIN ONLY) */}
       {isAdmin && (
-        <details className="bg-white rounded-xl border border-slate-200 overflow-hidden" open={!config?.hasClientSecret}>
-          <summary className="px-5 py-3.5 cursor-pointer flex items-center justify-between bg-slate-50 hover:bg-slate-100/70 transition">
+        <details className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" open={!config?.hasClientSecret}>
+          <summary className="px-5 py-3.5 cursor-pointer flex items-center justify-between bg-gradient-to-r from-slate-50 to-[#fcfaf5] hover:bg-slate-100/70 transition">
             <div className="flex items-center gap-2 font-semibold text-xs text-slate-800">
               <KeyRound className="w-4 h-4 text-[#8b1e24]" />
               Cài đặt kỹ thuật kết nối Google Cloud (Chỉ hiện với Admin hệ thống — bấm để mở/đóng)
             </div>
-            <span className="text-[11px] font-mono bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-emerald-800">
+            <span className="text-[11px] font-mono bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full text-emerald-800">
               Google Business Profile API (OAuth 2.0 chính thức)
             </span>
           </summary>
@@ -188,7 +188,7 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
               value={redirectUri}
               onChange={(e) => setRedirectUri(e.target.value)}
               placeholder="http://localhost:4000/api/google-oauth/callback"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono disabled:bg-slate-100"
+              className="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono disabled:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
             />
           </div>
 
@@ -199,7 +199,7 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
               placeholder="xxxx.apps.googleusercontent.com"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono disabled:bg-slate-100"
+              className="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono disabled:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
             />
           </div>
 
@@ -216,7 +216,7 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
               value={clientSecret}
               onChange={(e) => setClientSecret(e.target.value)}
               placeholder={config?.hasClientSecret ? 'Để trống nếu giữ nguyên Secret hiện tại' : 'Nhập GOCSPX-...'}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono disabled:bg-slate-100"
+              className="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono disabled:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
             />
           </div>
         </div>
@@ -230,7 +230,7 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-[#8b1e24] text-white text-xs font-semibold hover:bg-[#6c1419] disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[#8b1e24] text-white text-xs font-semibold hover:bg-[#6c1419] disabled:opacity-50 shadow-sm transition inline-flex items-center gap-1.5"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Đang lưu...' : 'Lưu cài đặt kỹ thuật'}
@@ -242,13 +242,13 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
       )}
 
       {/* Multi-Account OAuth Connections Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="p-5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 to-[#fcfaf5] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold text-sm text-slate-900">
+            <h2 className="font-bold text-sm text-slate-900">
               Danh sách tài khoản Google đang cấp quyền ({connections.length})
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 mt-0.5">
               Mỗi chi nhánh gọi Google API bằng đúng Refresh Token của tài khoản Google quản lý chi nhánh đó.
             </p>
           </div>
@@ -258,12 +258,12 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
                 value={newAccountLabel}
                 onChange={(e) => setNewAccountLabel(e.target.value)}
                 placeholder="Nhãn cụm (VD: Cụm Miền Nam)"
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg w-48"
+                className="px-3.5 py-2 text-xs border border-slate-300 rounded-xl w-48 bg-white focus:outline-none focus:ring-2 focus:ring-[#8b1e24]/25 focus:border-[#8b1e24]"
               />
               <button
                 type="button"
                 onClick={handleConnectNewAccount}
-                className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm transition inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Kết nối thêm tài khoản Google (OAuth 2.0)
@@ -275,19 +275,19 @@ export const GoogleConnectionsPage: React.FC<Props> = ({ userRoles }) => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <thead className="bg-slate-50/80 text-slate-600 border-b border-slate-200">
               <tr>
-                <th className="px-4 py-2.5">Nhãn cụm cơ sở</th>
-                <th className="px-4 py-2.5">Tài khoản Gmail quản lý Maps</th>
-                {isAdmin && <th className="px-4 py-2.5">Google Account ID</th>}
-                <th className="px-4 py-2.5">Số cơ sở</th>
-                <th className="px-4 py-2.5">Trạng thái</th>
-                <th className="px-4 py-2.5 text-right">Thao tác</th>
+                <th className="px-4 py-3 font-semibold">Nhãn cụm cơ sở</th>
+                <th className="px-4 py-3 font-semibold">Tài khoản Gmail quản lý Maps</th>
+                {isAdmin && <th className="px-4 py-3 font-semibold">Google Account ID</th>}
+                <th className="px-4 py-3 font-semibold">Số cơ sở</th>
+                <th className="px-4 py-3 font-semibold">Trạng thái</th>
+                <th className="px-4 py-3 font-semibold text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {connections.map((conn) => (
-                <tr key={conn.id} className="hover:bg-slate-50/70">
+                <tr key={conn.id} className="hover:bg-rose-50/25 transition-colors">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-slate-900">{conn.label}</div>
                     {isAdmin && <div className="font-mono text-[10px] text-slate-500">{conn.id}</div>}
